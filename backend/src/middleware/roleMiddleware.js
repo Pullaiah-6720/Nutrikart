@@ -16,18 +16,26 @@ const authorizeRole = (allowedRoles) => {
             }
 
             // 2. Fetch User Profile from database for true Role Verification
-            // (Assuming roles might be mapped inside public.users instead of JWT payload logic for flexibility)
+            // (Roles may be in public.users table OR embedded in the JWT for bypass/admin accounts)
             const { data: dbUser, error } = await supabase
                 .from('users')
                 .select('role')
                 .eq('id', user.id)
                 .single();
 
+            // 2a. If DB lookup fails, fall back to the role embedded in the JWT token payload
+            // This handles hardcoded bypass accounts (e.g. super-admin) that store role in the token
+            let currentRole;
             if (error || !dbUser) {
-                return res.status(403).json({ error: 'Forbidden: User role mapping missing.' });
+                if (user.role) {
+                    // Role was embedded in the JWT payload — trust it as fallback
+                    currentRole = user.role;
+                } else {
+                    return res.status(403).json({ error: 'Forbidden: User role mapping missing.' });
+                }
+            } else {
+                currentRole = dbUser.role;
             }
-
-            const currentRole = dbUser.role;
 
             // 3. Normalize parameters into an array and enforce strict equality
             const rolesArray = Array.isArray(allowedRoles) ? allowedRoles : [allowedRoles];
@@ -47,6 +55,28 @@ const authorizeRole = (allowedRoles) => {
             res.status(500).json({ error: 'Internal Server Error during role validation.' });
         }
     };
+};
+
+/**
+ * Admin-only explicit middleware
+ */
+const isAdmin = async (req, res, next) => {
+    // If the token explicitly contained the admin role
+    if (req.user && req.user.role === 'admin') {
+        return next();
+    }
+    
+    // Otherwise fallback to DB validation just in case they are truly admin but role wasn't natively in token
+    try {
+        const { data: dbUser } = await supabase.from('users').select('role').eq('id', req.user.id).single();
+        if (dbUser && dbUser.role === 'admin') {
+            return next();
+        }
+    } catch {
+        // ignore db error, move to fail case
+    }
+    
+    return res.status(403).json({ error: "Access Denied: Admin only" });
 };
 
 /**
@@ -80,5 +110,6 @@ const enforceAdminRegistrationLimit = async (req, res, next) => {
 
 module.exports = {
     authorizeRole,
-    enforceAdminRegistrationLimit
+    enforceAdminRegistrationLimit,
+    isAdmin
 };

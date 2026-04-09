@@ -1,0 +1,1 @@
+const fetch=require('node-fetch'); fetch('http://127.0.0.1:5000/api/auth/login', { method: 'POST', body: JSON.stringify({ email: 'test@test.com', password: '123' }), headers: { 'Content-Type': 'application/json' } }).then(r=>r.text()).then(t=>require('fs').writeFileSync('test2_out.txt', t));

@@ -29,20 +29,25 @@ export const AuthProvider = ({ children }) => {
                 return;
             }
 
-            const { data: { session } } = await supabase.auth.getSession();
+            try {
+                const { data: { session } } = await supabase.auth.getSession();
 
-            if (session) {
-                setUser(session.user);
-                // Fetch strict DB role if using public.users mapping
-                const { data: userData } = await supabase
-                    .from('users')
-                    .select('role')
-                    .eq('id', session.user.id)
-                    .single();
+                if (session) {
+                    setUser(session.user);
+                    // Fetch strict DB role if using public.users mapping
+                    const { data: userData } = await supabase
+                        .from('users')
+                        .select('role')
+                        .eq('id', session.user.id)
+                        .single();
 
-                if (userData) setRole(userData.role);
+                    if (userData) setRole(userData.role);
+                }
+            } catch (err) {
+                console.error('Session capture bypassed due to network error:', err);
+            } finally {
+                setLoading(false);
             }
-            setLoading(false);
         };
 
         getSession();

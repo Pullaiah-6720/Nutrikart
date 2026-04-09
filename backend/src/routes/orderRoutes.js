@@ -79,5 +79,44 @@ router.patch('/:id/status', authenticateToken, authorizeRole('delivery'), async 
         res.status(500).json({ error: 'Failed to update order status.' });
     }
 });
+// Customer Route: Get Previous Orders
+router.get('/user', authenticateToken, authorizeRole('customer'), async (req, res) => {
+    try {
+        const customer_id = req.user.id;
+        const { data, error } = await supabase
+            .from('orders')
+            .select(`
+                id, total_amount, status, payment_type, created_at,
+                restaurants (name),
+                order_items (
+                    quantity, price,
+                    food_items (name)
+                )
+            `)
+            .eq('customer_id', customer_id)
+            .order('created_at', { ascending: false });
+
+        if (error) throw error;
+
+        // Map data to friendly format
+        const formattedOrders = data.map(order => ({
+            id: order.id,
+            total_amount: order.total_amount,
+            status: order.status,
+            date: order.created_at,
+            restaurantName: order.restaurants?.name || 'Unknown Restaurant',
+            items: order.order_items.map(item => ({
+                name: item.food_items?.name || 'Unknown Item',
+                quantity: item.quantity,
+                price: item.price
+            }))
+        }));
+
+        res.status(200).json(formattedOrders);
+    } catch (err) {
+        console.error('Fetch Orders Error:', err.message);
+        res.status(500).json({ error: 'Failed to fetch orders.' });
+    }
+});
 
 module.exports = router;

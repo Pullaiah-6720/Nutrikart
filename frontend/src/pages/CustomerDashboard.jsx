@@ -1,19 +1,23 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { VITE_API_BASE_URL } from '../services/api';
 import { Search, ShoppingCart, Star, Plus, Minus, ChevronRight, Menu, ChefHat, Activity, Flame, TrendingUp, Target, Edit, Sparkles, Filter, X } from 'lucide-react';
 import toast, { Toaster } from 'react-hot-toast';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import Draggable from 'react-draggable';
+import { History, Package, Clock } from 'lucide-react';
 
 export default function CustomerDashboard() {
     const { user, signOut } = useAuth();
     const navigate = useNavigate();
+    const location = useLocation();
+    const currentPath = location.pathname;
 
     // State
     const [restaurants, setRestaurants] = useState([]);
     const [selectedRestaurant, setSelectedRestaurant] = useState(null);
     const [menuItems, setMenuItems] = useState([]);
-    const [cart, setCart] = useState([]);
+    // Cart array moved to line 147 to support localStorage parsing
     const [searchTerm, setSearchTerm] = useState('');
     const [sortBy, setSortBy] = useState('rating');
     const [isCartOpen, setIsCartOpen] = useState(false);
@@ -29,25 +33,65 @@ export default function CustomerDashboard() {
         lowCarb: false
     });
 
+    const [popularDishSort, setPopularDishSort] = useState('Default (Most Popular)');
+    const [popularDishFilter, setPopularDishFilter] = useState('All Items');
+
     // UI Scroll States
     const [showRestaurants, setShowRestaurants] = useState(false);
 
     const [isLoading, setIsLoading] = useState(true);
     const [menuLoading, setMenuLoading] = useState(false);
     const [orderPlacing, setOrderPlacing] = useState(false);
+    const [orders, setOrders] = useState([]);
+    const [loadingOrders, setLoadingOrders] = useState(false);
+    const [popularDishes, setPopularDishes] = useState([]);
+    const [loadingPopular, setLoadingPopular] = useState(true);
     const [hasOrdered, setHasOrdered] = useState(() => localStorage.getItem('nutrikart_has_ordered') === 'true');
 
-    // MOCK DATA for layout testing
-    const popularDishes = [
-        { id: 'p1', name: 'Idly', restaurantName: 'Tiffin Wala', image_url: 'https://images.unsplash.com/photo-1589301760014-d929f39ce9b1?w=500&q=80', nutrients: { calories: 180, protein: 8 }, price: 69, tags: ['Vegetarian'] },
-        { id: 'p2', name: 'Plain Dosa', restaurantName: 'Tiffin Wala', image_url: 'https://images.unsplash.com/photo-1645177628172-a94c1f96e6db?w=500&q=80', nutrients: { calories: 220, protein: 6 }, price: 89, tags: ['Vegetarian'] },
-        { id: 'p3', name: 'Masala Dosa', restaurantName: 'Tiffin Wala', image_url: 'https://images.unsplash.com/photo-1630383244670-b98a4e8d89a2?w=500&q=80', nutrients: { calories: 320, protein: 8 }, price: 119, tags: ['Vegetarian'] },
-        { id: 'p4', name: 'Chicken 65', restaurantName: 'Biryani House', image_url: 'https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?w=500&q=80', nutrients: { calories: 420, protein: 32 }, price: 279, tags: ['Non-Veg'] },
-        { id: 'p5', name: 'Green Detox Juice', restaurantName: 'Green Leaf Restaurant', image_url: 'https://images.unsplash.com/photo-1615486171448-4df2b0dbec7a?w=500&q=80', nutrients: { calories: 120, protein: 4 }, price: 179, tags: ['Vegan'] },
-        { id: 'p6', name: 'Fish Fry', restaurantName: 'Biryani House', image_url: 'https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?w=500&q=80', nutrients: { calories: 320, protein: 42 }, price: 399, tags: ['Non-Veg'] },
-        { id: 'p7', name: 'Pathar ka Gosht', restaurantName: 'Biryani House', image_url: 'https://images.unsplash.com/photo-1544025162-d76694265947?w=500&q=80', nutrients: { calories: 540, protein: 48 }, price: 479, tags: ['Non-Veg'] },
-        { id: 'p8', name: 'Tandoori Roti', restaurantName: 'Punjabi Dhaba', image_url: 'https://images.unsplash.com/photo-1626200419199-391ae4be7a41?w=500&q=80', nutrients: { calories: 110, protein: 3 }, price: 49, tags: ['Vegetarian'] },
-    ];
+    // Initial load for popular dishes
+    useEffect(() => {
+        const fetchPopular = async () => {
+            setLoadingPopular(true);
+            try {
+                // We use search with a generic term to get popular items, or a dedicated endpoint if exists
+                // For now, let's just use 'a' to get some results or 'healthy'
+                const res = await fetch(`${VITE_API_BASE_URL}/food/search?query=healthy`);
+                if (res.ok) {
+                    const data = await res.json();
+                    setPopularDishes(data.dishes || []);
+                }
+            } catch (e) {
+                console.error("Failed to fetch popular dishes", e);
+            } finally {
+                setLoadingPopular(false);
+            }
+        };
+        fetchPopular();
+    }, []);
+
+    // Fetch orders if on /orders path
+    useEffect(() => {
+        if (currentPath === '/orders' && user) {
+            const fetchOrders = async () => {
+                setLoadingOrders(true);
+                try {
+                    const token = localStorage.getItem('nutrikart_token') || localStorage.getItem('nutrikart_bypassed_user');
+                    const res = await fetch(`${VITE_API_BASE_URL}/orders/user`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if (res.ok) {
+                        const data = await res.json();
+                        setOrders(data);
+                    }
+                } catch (e) {
+                    console.error("Failed to fetch orders", e);
+                } finally {
+                    setLoadingOrders(false);
+                }
+            };
+            fetchOrders();
+        }
+    }, [currentPath, user]);
 
     useEffect(() => {
         const handleScroll = () => {
@@ -67,7 +111,7 @@ export default function CustomerDashboard() {
             setIsLoading(true);
             try {
                 const token = localStorage.getItem('nutrikart_token') || localStorage.getItem('nutrikart_bypassed_user');
-                const resData = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/restaurants`, {
+                const resData = await fetch(`${VITE_API_BASE_URL}/restaurants`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
 
@@ -100,7 +144,7 @@ export default function CustomerDashboard() {
         if (shouldClearCart) setCart([]);
         try {
             const token = localStorage.getItem('nutrikart_token') || localStorage.getItem('nutrikart_bypassed_user');
-            const res = await fetch(`${import.meta.env.VITE_API_BASE_URL}/api/food/menu/${restaurantId}`, {
+            const res = await fetch(`${VITE_API_BASE_URL}/food/menu/${restaurantId}`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
 
@@ -125,6 +169,49 @@ export default function CustomerDashboard() {
         setIsCartOpen(false);
     };
 
+    const [isNavSearchFocused, setIsNavSearchFocused] = useState(false);
+    const [isHeroSearchFocused, setIsHeroSearchFocused] = useState(false);
+    const [selectedDishDetail, setSelectedDishDetail] = useState(null);
+
+    const [recentSearches, setRecentSearches] = useState(() => {
+        try {
+            return JSON.parse(localStorage.getItem('nutrikart_recent_searches')) || [];
+        } catch(e) { return []; }
+    });
+
+    const addRecentSearch = (term) => {
+        if(!term || term.trim() === '') return;
+        const newSearches = [term, ...recentSearches.filter(t => t !== term)].slice(0, 5);
+        setRecentSearches(newSearches);
+        localStorage.setItem('nutrikart_recent_searches', JSON.stringify(newSearches));
+    };
+
+    const [searchSuggestions, setSearchSuggestions] = useState({ restaurants: [], dishes: [] });
+
+    useEffect(() => {
+        if (searchTerm.length < 2) {
+            setSearchSuggestions({ restaurants: [], dishes: [] });
+            return;
+        }
+
+        const timer = setTimeout(async () => {
+            try {
+                const res = await fetch(`${VITE_API_BASE_URL}/food/search?query=${encodeURIComponent(searchTerm)}`);
+                if(res.ok) {
+                    const data = await res.json();
+                    setSearchSuggestions({
+                        dishes: data.dishes || [],
+                        restaurants: data.restaurants || []
+                    });
+                }
+            } catch(e) {
+                console.error("Search API failed", e);
+            }
+        }, 300); // 300ms debounce
+
+        return () => clearTimeout(timer);
+    }, [searchTerm]);
+
     useEffect(() => {
         if (user && selectedRestaurant && menuItems.length > 0) {
             const pendingItemStr = localStorage.getItem('nutrikart_pending_cart_item');
@@ -146,6 +233,18 @@ export default function CustomerDashboard() {
         }
     }, [user, selectedRestaurant, menuItems]);
 
+    const [cart, setCart] = useState(() => {
+        try {
+            const stored = localStorage.getItem('nutrikart_active_cart');
+            return stored ? JSON.parse(stored) : [];
+        } catch(e) { return []; }
+    });
+
+    // Synchronize deeply across browser memory
+    useEffect(() => {
+        localStorage.setItem('nutrikart_active_cart', JSON.stringify(cart));
+    }, [cart]);
+
     const addToCart = (item) => {
         if (!user) {
             localStorage.setItem('nutrikart_pending_cart_item', JSON.stringify({ ...item, restaurantId: selectedRestaurant?.id || item.restaurantId, restaurantName: selectedRestaurant?.name || item.restaurantName }));
@@ -154,14 +253,15 @@ export default function CustomerDashboard() {
             return;
         }
 
-        toast.success(`${item.name} added to cart!`);
         setCart(prev => {
-            const rId = selectedRestaurant ? selectedRestaurant.id : item.restaurantId;
-            const rName = selectedRestaurant ? selectedRestaurant.name : item.restaurantName;
+            const rId = selectedRestaurant ? selectedRestaurant.id : (item.restaurantId || 'generic-vendor');
+            const rName = selectedRestaurant ? selectedRestaurant.name : (item.restaurantName || 'Direct Vendor Dish');
             const existing = prev.find(i => i.id === item.id && i.restaurantId === rId);
             if (existing) {
+                toast.success('Quantity increased!');
                 return prev.map(i => (i.id === item.id && i.restaurantId === rId) ? { ...i, qty: i.qty + 1 } : i);
             }
+            toast.success(`${item.name || 'Item'} added to cart!`);
             return [...prev, { ...item, qty: 1, restaurantId: rId, restaurantName: rName }];
         });
     };
@@ -204,7 +304,7 @@ export default function CustomerDashboard() {
 
             const orderPromises = Object.keys(cartByRestaurant).map(async (rid) => {
                 const orderData = { restaurant_id: rid, total_amount: cartByRestaurant[rid].total, payment_type: 'COD', items: cartByRestaurant[rid].items };
-                return fetch(`${import.meta.env.VITE_API_BASE_URL}/api/orders/place`, {
+                return fetch(`${VITE_API_BASE_URL}/orders/place`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
                     body: JSON.stringify(orderData)
@@ -230,6 +330,9 @@ export default function CustomerDashboard() {
         <div className="min-h-screen bg-gray-50 font-sans text-gray-900 pb-20 md:pb-0">
             <Toaster position="top-center" />
 
+            {/* Dish Detail Modal inline */}
+            {/* Dish Detail Modal inline removed for direct routing navigation */}
+
             {/* 1. TOP NAVBAR */}
             <header className="sticky top-0 z-50 bg-white border-b border-gray-100 flex items-center justify-between" style={{ height: '70px', padding: '0 20px' }}>
                 <div className="flex items-center gap-6">
@@ -245,9 +348,88 @@ export default function CustomerDashboard() {
                 </div>
 
                 <div className="flex items-center gap-6">
-                    <div className="hidden md:flex items-center bg-gray-100 rounded-lg px-3 py-2 w-64 focus-within:ring-2 focus-within:ring-orange-500/20 transition-all">
+                    <div className="hidden md:flex items-center bg-gray-100 rounded-lg px-3 py-2 w-64 focus-within:ring-2 focus-within:ring-orange-500/20 transition-all relative">
                         <Search className="w-4 h-4 text-gray-400" />
-                        <input type="text" placeholder="Search restaurants or food items" className="bg-transparent border-none outline-none text-sm ml-2 w-full placeholder:text-gray-400" />
+                        <input 
+                            type="text" 
+                            placeholder="Search restaurants or food items" 
+                            className="bg-transparent border-none outline-none text-sm ml-2 w-full placeholder:text-gray-400" 
+                            value={searchTerm}
+                            onChange={(e) => setSearchTerm(e.target.value)}
+                            onFocus={() => setIsNavSearchFocused(true)}
+                            onBlur={() => setTimeout(() => setIsNavSearchFocused(false), 200)}
+                        />
+                        {isNavSearchFocused && (searchTerm.length >= 2 || recentSearches.length > 0) && (
+                            <div className="absolute top-full right-0 w-[360px] md:w-96 mt-2 bg-white rounded-lg shadow-2xl border border-gray-100 overflow-hidden text-left z-[100] max-h-[70vh] flex flex-col">
+                                {searchTerm.length < 2 ? (
+                                    recentSearches.length > 0 && (
+                                        <div className="p-3">
+                                            <h4 className="text-xs font-bold text-gray-400 uppercase mb-2 px-1">Recent Searches</h4>
+                                            {recentSearches.map((s, idx) => (
+                                                <div key={idx} onClick={() => setSearchTerm(s)} className="flex items-center gap-2 p-2 hover:bg-gray-50 rounded cursor-pointer text-sm text-gray-700">
+                                                    <Search className="w-3.5 h-3.5 text-gray-400" /> {s}
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )
+                                ) : (
+                                    searchSuggestions.dishes.length === 0 && searchSuggestions.restaurants.length === 0 ? (
+                                        <div className="p-8 text-center">
+                                            <Search className="w-8 h-8 text-gray-200 mx-auto mb-3" />
+                                            <p className="text-gray-500 font-semibold text-sm">No results found for "{searchTerm}"</p>
+                                            <p className="text-xs text-gray-400 mt-1">Try popular: Biryani, Dosa, Chicken</p>
+                                        </div>
+                                    ) : (
+                                        <div className="overflow-y-auto">
+                                            {/* DISHES FIRST */}
+                                            {searchSuggestions.dishes.length > 0 && (
+                                                <div className="p-2">
+                                                    <div className="flex items-center justify-between px-2 mb-1 mt-1">
+                                                        <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Dishes</h4>
+                                                        <span className="text-[10px] bg-orange-100 text-orange-600 px-1.5 py-0.5 rounded font-bold">{searchSuggestions.dishes.length}</span>
+                                                    </div>
+                                                    {searchSuggestions.dishes.map(d => (
+                                                        <div key={d.id} onClick={() => { addRecentSearch(searchTerm); navigate(`/dish/${d.id}`, { state: { dish: d } }); setSearchTerm(''); setIsNavSearchFocused(false); }} className="flex items-center gap-3 p-2 hover:bg-orange-50 rounded-lg cursor-pointer transition-colors group">
+                                                            <div className="w-12 h-12 shrink-0 rounded-md overflow-hidden relative">
+                                                                <img src={d.image_url} alt="" className="w-full h-full object-cover group-hover:scale-110 transition-transform" />
+                                                            </div>
+                                                            <div className="flex-1 overflow-hidden">
+                                                                <p className="text-sm font-bold text-gray-900 truncate">{d.name}</p>
+                                                                <div className="flex items-center gap-2 text-[10px]">
+                                                                    <span className="text-gray-500 truncate">{d.restaurantName}</span>
+                                                                    {d.nutrients && <span className="bg-green-50 text-green-600 px-1 py-0.5 rounded font-semibold">{d.nutrients.protein}g protein</span>}
+                                                                </div>
+                                                            </div>
+                                                            <span className="text-sm font-black text-orange-600">₹{d.price}</span>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+
+                                            {searchSuggestions.dishes.length > 0 && searchSuggestions.restaurants.length > 0 && <div className="h-1.5 bg-gray-50/80 w-full" />}
+
+                                            {/* RESTAURANTS AFTER */}
+                                            {searchSuggestions.restaurants.length > 0 && (
+                                                <div className="p-2">
+                                                    <div className="flex items-center justify-between px-2 mb-2 mt-1">
+                                                        <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Restaurants</h4>
+                                                    </div>
+                                                    {searchSuggestions.restaurants.map(r => (
+                                                        <div key={r.id} onClick={() => { addRecentSearch(searchTerm); handleRestaurantSelect(r); setSearchTerm(''); setIsNavSearchFocused(false); }} className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg cursor-pointer transition-colors">
+                                                            <img src={r.restaurant_img_url} alt="" className="w-10 h-10 rounded-full object-cover border border-gray-100" />
+                                                            <div className="flex-1 overflow-hidden">
+                                                                <p className="text-sm font-bold text-gray-900 truncate">{r.name}</p>
+                                                                <p className="text-[10px] text-gray-500 truncate">{r.cuisine_type} • {r.rating || '4.5'} ⭐</p>
+                                                            </div>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            )}
+                                        </div>
+                                    )
+                                )}
+                            </div>
+                        )}
                     </div>
 
                     <div className="flex items-center gap-2 cursor-pointer group relative" onClick={() => { if (cart.length > 0) setIsCartOpen(true); else toast('Your cart is empty', { icon: '🛒' }); }}>
@@ -264,7 +446,14 @@ export default function CustomerDashboard() {
                             <Menu className="w-6 h-6 text-gray-700 hover:text-gray-900" />
                             <div className="absolute top-full right-0 mt-2 w-48 bg-white rounded-lg shadow-xl border border-gray-100 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all">
                                 <div className="p-3 border-b border-gray-100"><span className="block font-medium text-sm text-gray-900">{user?.full_name || 'Profile'}</span></div>
-                                <div className="p-2"><button onClick={signOut} className="w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-md font-medium">Log out</button></div>
+                                <div className="p-2">
+                                    <button onClick={() => navigate('/orders')} className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-orange-50 rounded-md font-medium flex items-center gap-2">
+                                        <History className="w-4 h-4" /> My Orders
+                                    </button>
+                                    <button onClick={signOut} className="w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-md font-medium flex items-center gap-2">
+                                        <X className="w-4 h-4" /> Log out
+                                    </button>
+                                </div>
                             </div>
                         </div>
                     ) : (
@@ -291,15 +480,92 @@ export default function CustomerDashboard() {
                             Healthy meals delivered to your door. Track nutrition, plan meals, and eat better.
                         </p>
 
-                        <div className="w-[95%] max-w-[34rem] bg-white rounded-[6px] px-4 py-3 md:py-[18px] flex items-center shadow-md mb-8">
-                            <Search className="w-[18px] h-[18px] text-gray-400 shrink-0" />
-                            <input
-                                type="text"
-                                placeholder="Search for dishes or restaurants..."
-                                className="w-full pl-3 bg-transparent border-none outline-none text-gray-800 placeholder-gray-500 text-sm md:text-[15px] font-medium"
-                                value={searchTerm}
-                                onChange={(e) => setSearchTerm(e.target.value)}
-                            />
+                        <div className="relative w-[95%] max-w-[34rem] mb-8">
+                            <div className="bg-white rounded-[6px] px-4 py-3 md:py-[18px] flex items-center shadow-md">
+                                <Search className="w-[18px] h-[18px] text-gray-400 shrink-0" />
+                                <input
+                                    type="text"
+                                    placeholder="Search for dishes or restaurants..."
+                                    className="w-full pl-3 bg-transparent border-none outline-none text-gray-800 placeholder-gray-500 text-sm md:text-[15px] font-medium"
+                                    value={searchTerm}
+                                    onChange={(e) => setSearchTerm(e.target.value)}
+                                    onFocus={() => setIsHeroSearchFocused(true)}
+                                    onBlur={() => setTimeout(() => setIsHeroSearchFocused(false), 200)}
+                                />
+                            </div>
+
+                            {/* Suggestions Dropdown */}
+                            {isHeroSearchFocused && (searchTerm.length >= 2 || recentSearches.length > 0) && (
+                                <div className="absolute top-full left-0 w-full mt-2 bg-white rounded-lg shadow-2xl border border-gray-100 overflow-hidden text-left z-[100] max-h-[60vh] flex flex-col">
+                                    {searchTerm.length < 2 ? (
+                                        recentSearches.length > 0 && (
+                                            <div className="p-3">
+                                                <h4 className="text-xs font-bold text-gray-400 uppercase mb-2 px-1">Recent Searches</h4>
+                                                {recentSearches.map((s, idx) => (
+                                                    <div key={idx} onClick={() => setSearchTerm(s)} className="flex items-center gap-2 p-2 hover:bg-gray-50 rounded cursor-pointer text-sm text-gray-700">
+                                                        <Search className="w-4 h-4 text-gray-400" /> {s}
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )
+                                    ) : (
+                                        searchSuggestions.dishes.length === 0 && searchSuggestions.restaurants.length === 0 ? (
+                                            <div className="p-8 text-center">
+                                                <Search className="w-8 h-8 text-gray-200 mx-auto mb-3" />
+                                                <p className="text-gray-500 font-semibold text-sm">No results found for "{searchTerm}"</p>
+                                                <p className="text-xs text-gray-400 mt-1">Try popular: Biryani, Dosa, Healthy</p>
+                                            </div>
+                                        ) : (
+                                            <div className="overflow-y-auto">
+                                                {/* DISHES FIRST */}
+                                                {searchSuggestions.dishes.length > 0 && (
+                                                    <div className="p-2">
+                                                        <div className="flex items-center justify-between px-2 mb-1 mt-1">
+                                                            <h4 className="text-[11px] font-black text-gray-400 uppercase tracking-wider">Dishes</h4>
+                                                              <span className="text-[10px] bg-orange-100 text-orange-600 px-1.5 py-0.5 rounded font-bold">{searchSuggestions.dishes.length}</span>
+                                                        </div>
+                                                        {searchSuggestions.dishes.map(d => (
+                                                            <div key={d.id} onClick={() => { addRecentSearch(searchTerm); navigate(`/dish/${d.id}`, { state: { dish: d } }); setSearchTerm(''); setIsHeroSearchFocused(false); }} className="flex items-center gap-3 p-2 hover:bg-orange-50 rounded-lg cursor-pointer transition-colors group">
+                                                                <div className="w-12 h-12 shrink-0 rounded-md overflow-hidden relative">
+                                                                    <img src={d.image_url} alt="" className="w-full h-full object-cover group-hover:scale-110 transition-transform" />
+                                                                </div>
+                                                                <div className="flex-1 overflow-hidden">
+                                                                    <p className="text-sm font-bold text-gray-900 truncate">{d.name}</p>
+                                                                    <div className="flex items-center gap-2 text-[10px]">
+                                                                        <span className="text-gray-500 truncate">{d.restaurantName}</span>
+                                                                        {d.nutrients && <span className="bg-green-50 text-green-600 px-1 py-0.5 rounded font-semibold">{d.nutrients.protein}g protein</span>}
+                                                                    </div>
+                                                                </div>
+                                                                <span className="text-sm font-black text-orange-600">₹{d.price}</span>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+
+                                                {searchSuggestions.dishes.length > 0 && searchSuggestions.restaurants.length > 0 && <div className="h-1.5 bg-gray-50/80 w-full" />}
+
+                                                {/* RESTAURANTS AFTER */}
+                                                {searchSuggestions.restaurants.length > 0 && (
+                                                    <div className="p-2">
+                                                        <div className="flex items-center justify-between px-2 mb-2 mt-1">
+                                                            <h4 className="text-[11px] font-black text-gray-400 uppercase tracking-wider">Restaurants</h4>
+                                                        </div>
+                                                        {searchSuggestions.restaurants.map(r => (
+                                                            <div key={r.id} onClick={() => { addRecentSearch(searchTerm); handleRestaurantSelect(r); setSearchTerm(''); setIsHeroSearchFocused(false); }} className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg cursor-pointer transition-colors">
+                                                                <img src={r.restaurant_img_url} alt="" className="w-10 h-10 rounded-full object-cover border border-gray-100" />
+                                                                <div className="flex-1 overflow-hidden">
+                                                                    <p className="text-sm font-bold text-gray-900 truncate">{r.name}</p>
+                                                                    <p className="text-[10px] text-gray-500 truncate">{r.cuisine_type} • {r.rating || '4.5'} ⭐</p>
+                                                                </div>
+                                                            </div>
+                                                        ))}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        )
+                                    )}
+                                </div>
+                            )}
                         </div>
 
                         <div className="flex flex-col sm:flex-row gap-4 w-[95%] max-w-[34rem]">
@@ -401,71 +667,167 @@ export default function CustomerDashboard() {
                                 </div>
                             </div>
 
-                            {/* Filter Bar */}
-                            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-8 flex flex-col md:flex-row gap-4 items-center">
-                                <div className="flex items-center gap-2 text-gray-500 text-sm font-semibold shrink-0">
-                                    <Filter className="w-4 h-4" /> Filter Dishes
+                            {loadingPopular ? (
+                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                                    {[1, 2, 3, 4].map(n => <div key={n} className="animate-pulse h-64 bg-gray-200 rounded-2xl"></div>)}
                                 </div>
-                                <div className="flex-1 w-full grid grid-cols-1 md:grid-cols-2 gap-4">
-                                    <div>
-                                        <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1 block">Sort by Price</label>
-                                        <select className="w-full bg-gray-50 border border-gray-200 text-gray-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-orange-400 transition-colors cursor-pointer">
-                                            <option>Default (Most Popular)</option>
-                                            <option>Price: Low to High</option>
-                                            <option>Price: High to Low</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1 block">Nutrition Filter</label>
-                                        <select className="w-full bg-gray-50 border border-gray-200 text-gray-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-orange-400 transition-colors cursor-pointer">
-                                            <option>All Items</option>
-                                            <option>High Protein</option>
-                                            <option>Low Calorie</option>
-                                            <option>Vegan Only</option>
-                                        </select>
-                                    </div>
+                            ) : popularDishes.length === 0 ? (
+                                <div className="text-center py-10 bg-white rounded-2xl border border-gray-100">
+                                    <p className="text-gray-500 font-medium">No popular dishes found at the moment.</p>
                                 </div>
-                            </div>
-
-                            {/* Dishes Grid */}
-                            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                                {popularDishes.map((dish) => (
-                                    <div key={dish.id} className="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col group">
-                                        <div className="relative h-48 w-full shrink-0 overflow-hidden">
-                                            <img src={dish.image_url} alt={dish.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                                            <div className={`absolute top-3 right-3 px-2 py-1 rounded text-xs font-bold text-white shadow-md flex items-center gap-1.5 ${dish.tags.includes('Vegetarian') || dish.tags.includes('Vegan') ? 'bg-green-600' : 'bg-red-500'}`}>
-                                                <div className="flex items-center justify-center w-3 h-3 bg-white rounded-sm border border-current">
-                                                    <span className={`w-1.5 h-1.5 rounded-full ${dish.tags.includes('Vegetarian') || dish.tags.includes('Vegan') ? 'bg-green-600' : 'bg-red-500'}`}></span>
-                                                </div>
-                                                {dish.tags.includes('Vegetarian') || dish.tags.includes('Vegan') ? 'Veg' : 'Non-Veg'}
-                                            </div>
+                            ) : (
+                                <div>
+                                    {/* Filter Bar */}
+                                    <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-8 flex flex-col md:flex-row gap-4 items-center">
+                                        <div className="flex items-center gap-2 text-gray-500 text-sm font-semibold shrink-0">
+                                            <Filter className="w-4 h-4" /> Filter Dishes
                                         </div>
-                                        <div className="p-4 flex-1 flex flex-col">
-                                            <h3 className="text-[17px] font-bold text-gray-900 mb-0.5">{dish.name}</h3>
-                                            <p className="text-gray-500 text-xs font-medium mb-3">{dish.restaurantName}</p>
-
-                                            <div className="flex gap-4 mb-4 mt-auto">
-                                                <div className="flex flex-col">
-                                                    <span className="text-[10px] uppercase text-gray-400 font-bold">Cal</span>
-                                                    <span className="text-sm font-black text-orange-500">{dish.nutrients.calories}</span>
-                                                </div>
-                                                <div className="flex flex-col">
-                                                    <span className="text-[10px] uppercase text-gray-400 font-bold">Protein</span>
-                                                    <span className="text-sm font-black text-orange-500">{dish.nutrients.protein}g</span>
-                                                </div>
+                                        <div className="flex-1 w-full grid grid-cols-1 md:grid-cols-2 gap-4">
+                                            <div>
+                                                <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1 block">Sort by Price</label>
+                                                <select value={popularDishSort} onChange={(e) => setPopularDishSort(e.target.value)} className="w-full bg-gray-50 border border-gray-200 text-gray-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-orange-400 transition-colors cursor-pointer">
+                                                    <option>Default (Most Popular)</option>
+                                                    <option>Price: Low to High</option>
+                                                    <option>Price: High to Low</option>
+                                                </select>
                                             </div>
-
-                                            <div className="flex items-center justify-between border-t border-gray-50 pt-3">
-                                                <span className="text-[20px] font-black text-gray-900">₹{dish.price}</span>
-                                                <button onClick={() => addToCart(dish)} className="bg-orange-600 text-white px-4 py-1.5 rounded-lg text-sm font-bold flex items-center gap-1.5 hover:bg-orange-700 transition-colors shadow-sm shadow-orange-500/30">
-                                                    <Plus size={14} strokeWidth={3} /> Add
-                                                </button>
+                                            <div>
+                                                <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1 block">Nutrition Filter</label>
+                                                <select value={popularDishFilter} onChange={(e) => setPopularDishFilter(e.target.value)} className="w-full bg-gray-50 border border-gray-200 text-gray-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-orange-400 transition-colors cursor-pointer">
+                                                    <option>All Items</option>
+                                                    <option>High Protein</option>
+                                                    <option>Low Calorie</option>
+                                                    <option>Vegan Only</option>
+                                                </select>
                                             </div>
                                         </div>
                                     </div>
-                                ))}
-                            </div>
+
+                                    {/* Dishes Grid */}
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                                        {popularDishes
+                                            .filter(dish => {
+                                                if (popularDishFilter === 'High Protein') return (dish.nutrients?.protein || 0) >= 20;
+                                                if (popularDishFilter === 'Low Calorie') return (dish.nutrients?.calories || 9999) <= 300;
+                                                if (popularDishFilter === 'Vegan Only') return dish.tags?.includes('Vegan');
+                                                return true;
+                                            })
+                                            .sort((a, b) => {
+                                                if (popularDishSort === 'Price: Low to High') return a.price - b.price;
+                                                if (popularDishSort === 'Price: High to Low') return b.price - a.price;
+                                                return 0;
+                                            })
+                                            .map((dish) => (
+                                                <div key={dish.id} onClick={() => navigate(`/dish/${dish.id}`, { state: { dish } })} className="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col group cursor-pointer">
+                                                    <div className="relative h-48 w-full shrink-0 overflow-hidden">
+                                                        <img src={dish.image_url} alt={dish.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                                                        <div className={`absolute top-3 right-3 px-2 py-1 rounded text-xs font-bold text-white shadow-md flex items-center gap-1.5 ${dish.tags?.includes('Vegetarian') || dish.tags?.includes('Vegan') ? 'bg-green-600' : 'bg-red-500'}`}>
+                                                            <div className="flex items-center justify-center w-3 h-3 bg-white rounded-sm border border-current">
+                                                                <span className={`w-1.5 h-1.5 rounded-full ${dish.tags?.includes('Vegetarian') || dish.tags?.includes('Vegan') ? 'bg-green-600' : 'bg-red-500'}`}></span>
+                                                            </div>
+                                                            {dish.tags?.includes('Vegetarian') || dish.tags?.includes('Vegan') ? 'Veg' : 'Non-Veg'}
+                                                        </div>
+                                                    </div>
+                                                    <div className="p-4 flex-1 flex flex-col">
+                                                        <h3 className="text-[17px] font-bold text-gray-900 mb-0.5">{dish.name}</h3>
+                                                        <p className="text-gray-500 text-xs font-medium mb-3">{dish.restaurantName}</p>
+                                                        <div className="flex gap-4 mb-4 mt-auto">
+                                                            <div className="flex flex-col">
+                                                                <span className="text-[10px] uppercase text-gray-400 font-bold">Cal</span>
+                                                                <span className="text-sm font-black text-orange-500">{dish.nutrients?.calories || 'N/A'}</span>
+                                                            </div>
+                                                            <div className="flex flex-col">
+                                                                <span className="text-[10px] uppercase text-gray-400 font-bold">Protein</span>
+                                                                <span className="text-sm font-black text-orange-500">{dish.nutrients?.protein != null ? `${dish.nutrients.protein}g` : 'N/A'}</span>
+                                                            </div>
+                                                        </div>
+                                                        <div className="flex items-center justify-between border-t border-gray-50 pt-3">
+                                                            <span className="text-[20px] font-black text-gray-900">₹{dish.price}</span>
+                                                            <button onClick={(e) => { e.stopPropagation(); addToCart(dish); }} className="bg-orange-600 text-white px-4 py-1.5 rounded-lg text-sm font-bold flex items-center gap-1.5 hover:bg-orange-700 transition-colors shadow-sm shadow-orange-500/30">
+                                                                <Plus size={14} strokeWidth={3} /> Add
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))
+                                        }
+                                    </div>
+                                </div>
+                            )}
                         </div>
+
+                        {/* Order History View (Conditional) */}
+                        {currentPath === '/orders' && (
+                            <div className="fixed inset-0 z-[100] bg-gray-50 overflow-y-auto pt-[70px]">
+                                <div className="max-w-4xl mx-auto px-4 py-10">
+                                    <div className="flex items-center justify-between mb-8">
+                                        <div className="flex items-center gap-3">
+                                            <History className="w-8 h-8 text-orange-600" />
+                                            <h1 className="text-3xl font-black text-gray-900">Your Orders</h1>
+                                        </div>
+                                        <button onClick={() => navigate('/')} className="bg-white px-4 py-2 rounded-lg border border-gray-200 text-sm font-bold text-gray-600 hover:bg-gray-50 transition-colors">
+                                            Back to Home
+                                        </button>
+                                    </div>
+
+                                    {loadingOrders ? (
+                                        <div className="space-y-4">
+                                            {[1, 2, 3].map(n => <div key={n} className="animate-pulse h-48 bg-gray-200 rounded-2xl"></div>)}
+                                        </div>
+                                    ) : orders.length === 0 ? (
+                                        <div className="bg-white rounded-3xl p-12 text-center border border-gray-100 shadow-sm">
+                                            <div className="w-20 h-20 bg-orange-50 text-orange-500 rounded-full flex items-center justify-center mx-auto mb-6">
+                                                <Package className="w-10 h-10" />
+                                            </div>
+                                            <h3 className="text-xl font-bold text-gray-900 mb-2">No orders yet</h3>
+                                            <p className="text-gray-500 mb-8">When you order, they'll appear here for you to track and enjoy again.</p>
+                                            <button onClick={() => navigate('/')} className="bg-orange-600 text-white px-8 py-3 rounded-xl font-bold hover:bg-orange-700 transition-colors">
+                                                Order Now
+                                            </button>
+                                        </div>
+                                    ) : (
+                                        <div className="space-y-6">
+                                            {orders.map((order) => (
+                                                <div key={order.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
+                                                    <div className="p-6">
+                                                        <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
+                                                            <div>
+                                                                <h4 className="text-xl font-black text-gray-900 mb-1">{order.restaurantName}</h4>
+                                                                <div className="flex items-center gap-2 text-sm text-gray-500">
+                                                                    <Clock className="w-4 h-4" />
+                                                                    {new Date(order.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                                                </div>
+                                                            </div>
+                                                            <div className="flex items-center gap-3">
+                                                                <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${
+                                                                    order.status === 'delivered' ? 'bg-green-100 text-green-700' :
+                                                                    order.status === 'placed' ? 'bg-blue-100 text-blue-700' :
+                                                                    'bg-orange-100 text-orange-700'
+                                                                }`}>
+                                                                    {order.status}
+                                                                </span>
+                                                                <span className="text-lg font-black text-gray-900">₹{order.total_amount}</span>
+                                                            </div>
+                                                        </div>
+
+                                                        <div className="space-y-3 pt-4 border-t border-gray-50">
+                                                            {order.items.map((item, idx) => (
+                                                                <div key={idx} className="flex justify-between items-center text-sm">
+                                                                    <span className="text-gray-700 font-medium">
+                                                                        {item.quantity} x {item.name}
+                                                                    </span>
+                                                                    <span className="text-gray-500">₹{item.price * item.quantity}</span>
+                                                                </div>
+                                                            ))}
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            ))}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+                        )}
 
                         {/* 3️⃣ Top Rated Restaurants (Lazy rendered via state/scroll) */}
                         <div className={`mb-14 transition-opacity duration-1000 ${showRestaurants ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-10'}`}>
@@ -526,7 +888,7 @@ export default function CustomerDashboard() {
                                 ) : (
                                     <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
                                         {menuItems.map(item => (
-                                            <div key={item.id} className="bg-white rounded-xl overflow-hidden shadow-sm border border-gray-100 hover:shadow-md transition-shadow flex flex-col">
+                                            <div key={item.id} onClick={() => navigate(`/dish/${item.id}`, { state: { dish: { ...item, restaurantId: selectedRestaurant.id, restaurantName: selectedRestaurant.name } } })} className="bg-white rounded-xl overflow-hidden shadow-sm border border-gray-100 hover:shadow-md transition-shadow flex flex-col cursor-pointer">
                                                 <div className="relative h-[220px] w-full shrink-0">
                                                     <img src={item.image_url || `https://source.unsplash.com/400x400/?food,healthy&sig=${item.id}`} alt={item.name} className="w-full h-full object-cover" />
                                                 </div>
@@ -538,12 +900,12 @@ export default function CustomerDashboard() {
                                                         <span className="text-[19px] font-black text-[#ea5f07]">₹{item.price}</span>
                                                         {cart.find(i => i.id === item.id && i.restaurantId === selectedRestaurant.id) ? (
                                                             <div className="flex items-center bg-[#ea5f07] rounded shadow-sm text-white font-bold h-[32px] overflow-hidden">
-                                                                <button onClick={() => updateQty(item.id, -1, selectedRestaurant.id)} className="w-[32px] flex items-center justify-center hover:bg-black/10 transition-colors h-full"><Minus size={14} /></button>
+                                                                <button onClick={(e) => { e.stopPropagation(); updateQty(item.id, -1, selectedRestaurant.id); }} className="w-[32px] flex items-center justify-center hover:bg-black/10 transition-colors h-full"><Minus size={14} /></button>
                                                                 <span className="w-6 text-center text-[13px]">{cart.find(i => i.id === item.id && i.restaurantId === selectedRestaurant.id).qty}</span>
-                                                                <button onClick={() => updateQty(item.id, 1, selectedRestaurant.id)} className="w-[32px] flex items-center justify-center hover:bg-black/10 transition-colors h-full"><Plus size={14} /></button>
+                                                                <button onClick={(e) => { e.stopPropagation(); updateQty(item.id, 1, selectedRestaurant.id); }} className="w-[32px] flex items-center justify-center hover:bg-black/10 transition-colors h-full"><Plus size={14} /></button>
                                                             </div>
                                                         ) : (
-                                                            <button onClick={() => addToCart(item)} className="px-4 py-[6px] bg-[#ea5f07] text-white font-bold text-[13px] rounded shadow-sm hover:bg-[#d65e20] transition-colors flex items-center gap-1.5"><Plus size={13} strokeWidth={3} /> Add</button>
+                                                            <button onClick={(e) => { e.stopPropagation(); addToCart(item); }} className="px-4 py-[6px] bg-[#ea5f07] text-white font-bold text-[13px] rounded shadow-sm hover:bg-[#d65e20] transition-colors flex items-center gap-1.5"><Plus size={13} strokeWidth={3} /> Add</button>
                                                         )}
                                                     </div>
                                                 </div>
@@ -552,70 +914,94 @@ export default function CustomerDashboard() {
                                     </div>
                                 )}
                             </div>
-
-                            {/* Cart Slider */}
-                            {isCartOpen && (
-                                <>
-                                    <div className="fixed inset-0 bg-black/40 z-[60] backdrop-blur-sm transition-opacity" onClick={() => setIsCartOpen(false)}></div>
-                                    <div className="fixed top-0 right-0 h-full w-full max-w-[400px] bg-white z-[70] shadow-2xl overflow-y-auto transform transition-transform duration-300 ease-in-out flex flex-col">
-                                        <div className="p-6 flex-1 flex flex-col">
-                                            <div className="flex justify-between items-center mb-6 pt-2">
-                                                <h2 className="text-2xl font-black">Your Cart</h2>
-                                                <button onClick={() => setIsCartOpen(false)} className="p-2 hover:bg-gray-100 rounded-full transition-colors"><X className="w-6 h-6 text-gray-500" /></button>
-                                            </div>
-                                            {cart.length === 0 ? (
-                                                <div className="flex-1 flex flex-col justify-center items-center text-center py-12">
-                                                    <ShoppingCart className="w-16 h-16 text-gray-200 mx-auto mb-4" />
-                                                    <p className="text-lg text-gray-400 font-bold">Cart is empty</p>
-                                                </div>
-                                            ) : (
-                                                <div className="flex-1 flex flex-col">
-                                                    <div className="space-y-4 mb-8 flex-1 overflow-y-auto pr-2">
-                                                        {cart.map(item => (
-                                                            <div key={item.id} className="flex items-center justify-between pb-4 border-b border-gray-100">
-                                                                <div className="flex-1 pr-4">
-                                                                    <h4 className="text-sm font-bold text-gray-900 leading-tight">{item.name}</h4>
-                                                                    <span className="text-xs text-gray-500 font-semibold block mt-1">₹{item.price}</span>
-                                                                </div>
-                                                                <div className="flex items-center bg-white border border-gray-200 rounded-md text-gray-800 font-bold overflow-hidden h-8 shrink-0">
-                                                                    <button onClick={() => updateQty(item.id, -1, item.restaurantId)} className="w-7 flex items-center justify-center"><Minus size={12} /></button>
-                                                                    <span className="w-6 text-center text-xs">{item.qty}</span>
-                                                                    <button onClick={() => updateQty(item.id, 1, item.restaurantId)} className="w-7 flex items-center justify-center text-green-600"><Plus size={12} /></button>
-                                                                </div>
-                                                            </div>
-                                                        ))}
-                                                    </div>
-                                                    <div className="mt-auto">
-                                                        <div className="flex justify-between items-end mb-6">
-                                                            <div>
-                                                                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Amount to pay</p>
-                                                                <p className="text-2xl font-black text-gray-900">₹{cartTotals.price}</p>
-                                                            </div>
-                                                        </div>
-                                                        <button onClick={handlePlaceOrder} disabled={orderPlacing} className="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-4 rounded-xl transition-colors">
-                                                            {orderPlacing ? 'Processing...' : 'Place Order (COD)'}
-                                                        </button>
-                                                    </div>
-                                                </div>
-                                            )}
-                                        </div>
-                                    </div>
-                                </>
-                            )}
                         </div>
                     </div>
                 )}
             </main>
 
-            {cart.length > 0 && !isCartOpen && (
-                <Draggable bounds="body" onDrag={() => setIsDraggingCart(true)} onStop={() => setTimeout(() => setIsDraggingCart(false), 150)}>
-                    <div className="hidden lg:flex fixed top-1/2 right-6 z-[90] cursor-grab active:cursor-grabbing flex-col items-center justify-center bg-[#ea5f07] rounded-full shadow-2xl w-16 h-16 border border-orange-400">
-                        <button onClick={() => { if (!isDraggingCart) setIsCartOpen(true); }} className="relative flex flex-col items-center justify-center w-full h-full">
-                            <ShoppingCart className="w-6 h-6 text-white" />
-                            <span className="absolute -top-1 -right-1 flex h-[22px] w-[22px] justify-center items-center rounded-full bg-white text-[11px] font-black text-orange-600 ring-2 ring-orange-500">{cart.reduce((a, b) => a + b.qty, 0)}</span>
-                        </button>
+            {/* Cart Slider */}
+            {isCartOpen && (
+                <>
+                    <div className="fixed inset-0 bg-black/40 z-[60] backdrop-blur-sm transition-opacity" onClick={() => setIsCartOpen(false)}></div>
+                    <div className="fixed top-0 right-0 h-full w-full max-w-[400px] bg-white z-[70] shadow-2xl overflow-y-auto transform transition-transform duration-300 ease-in-out flex flex-col">
+                        <div className="p-6 flex-1 flex flex-col">
+                            <div className="flex justify-between items-center mb-6 pt-2">
+                                <h2 className="text-2xl font-black">Your Cart</h2>
+                                <button onClick={() => setIsCartOpen(false)} className="p-2 hover:bg-gray-100 rounded-full transition-colors"><X className="w-6 h-6 text-gray-500" /></button>
+                            </div>
+                            {cart.length === 0 ? (
+                                <div className="flex-1 flex flex-col justify-center items-center text-center py-12">
+                                    <ShoppingCart className="w-16 h-16 text-gray-200 mx-auto mb-4" />
+                                    <p className="text-lg text-gray-400 font-bold">Cart is empty</p>
+                                </div>
+                            ) : (
+                                <div className="flex-1 flex flex-col">
+                                    <div className="space-y-4 mb-8 flex-1 overflow-y-auto pr-2">
+                                        {cart.map(item => (
+                                            <div key={item.id} className="flex items-center justify-between pb-4 border-b border-gray-100">
+                                                <div className="flex-1 pr-4">
+                                                    <div className="flex flex-col">
+                                                        <h4 className="text-sm font-bold text-gray-900 leading-tight">{item.name}</h4>
+                                                        {item.restaurantName && <span className="text-[10px] uppercase font-bold text-orange-500 mt-0.5">{item.restaurantName}</span>}
+                                                    </div>
+                                                    <span className="text-xs text-gray-500 font-semibold block mt-1">₹{item.price}</span>
+                                                </div>
+                                                <div className="flex items-center bg-white border border-gray-200 rounded-md text-gray-800 font-bold overflow-hidden h-8 shrink-0">
+                                                    <button onClick={() => updateQty(item.id, -1, item.restaurantId)} className="w-7 flex items-center justify-center"><Minus size={12} /></button>
+                                                    <span className="w-6 text-center text-xs">{item.qty}</span>
+                                                    <button onClick={() => updateQty(item.id, 1, item.restaurantId)} className="w-7 flex items-center justify-center text-green-600"><Plus size={12} /></button>
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <div className="mt-auto">
+                                        {/* Nutrition Summary */}
+                                        <div className="bg-gray-50 rounded-xl p-4 mb-6">
+                                            <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Meal Nutrition Summary</h4>
+                                            <div className="space-y-2">
+                                                <div className="flex justify-between items-center text-sm">
+                                                    <span className="font-semibold text-gray-600">Total Calories</span>
+                                                    <span className="font-black text-gray-900">{cartTotals.calories.toFixed(0)} kcal</span>
+                                                </div>
+                                                <div className="flex justify-between items-center text-sm">
+                                                    <span className="font-semibold text-gray-600">Protein</span>
+                                                    <span className="font-black text-green-600">{cartTotals.protein.toFixed(1)}g</span>
+                                                </div>
+                                                <div className="flex justify-between items-center text-sm">
+                                                    <span className="font-semibold text-gray-600">Carbs</span>
+                                                    <span className="font-black text-blue-600">{cartTotals.carbs.toFixed(1)}g</span>
+                                                </div>
+                                                <div className="flex justify-between items-center text-sm">
+                                                    <span className="font-semibold text-gray-600">Fat</span>
+                                                    <span className="font-black text-orange-500">{cartTotals.fat.toFixed(1)}g</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div className="flex justify-between items-end mb-6">
+                                            <div>
+                                                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Amount to pay</p>
+                                                <p className="text-2xl font-black text-gray-900">₹{cartTotals.price}</p>
+                                            </div>
+                                        </div>
+                                        <button onClick={handlePlaceOrder} disabled={orderPlacing} className="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-4 rounded-xl transition-colors">
+                                                            {orderPlacing ? 'Processing...' : 'Place Order (COD)'}
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+                        </div>
                     </div>
-                </Draggable>
+                </>
+            )}
+
+            {cart.length > 0 && !isCartOpen && (
+                <div className="fixed bottom-8 right-8 z-[90] flex flex-col items-center justify-center bg-[#ea5f07] rounded-full shadow-2xl w-16 h-16 border border-orange-400 hover:scale-105 transition-transform">
+                    <button onClick={() => setIsCartOpen(true)} className="relative flex flex-col items-center justify-center w-full h-full">
+                        <ShoppingCart className="w-6 h-6 text-white" />
+                        <span className="absolute -top-1 -right-1 flex h-[22px] w-[22px] justify-center items-center rounded-full bg-white text-[11px] font-black text-orange-600 ring-2 ring-orange-500">{cart.reduce((a, b) => a + b.qty, 0)}</span>
+                    </button>
+                </div>
             )}
         </div>
     );

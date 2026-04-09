@@ -1,0 +1,1 @@
+const { createClient } = require('@supabase/supabase-js'); const customFetch = async (url, options) => { console.log('HOOK OPTIONS HEADERS:', options.headers); throw new Error('stop'); }; const supabase = createClient('http://localhost', 'key', { global: { fetch: customFetch } }); supabase.from('users').select('*').single().then().catch(e=>console.log(e.message));

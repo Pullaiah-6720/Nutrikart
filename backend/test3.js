@@ -1,0 +1,1 @@
+const db = require('./src/config/db'); async function t() { try { const {data, error} = await db.from('users').select('*').single(); console.log(data); } catch(e) { console.log('ERROR:', e.message); } } t();

@@ -6,6 +6,7 @@ import CustomerDashboard from './pages/CustomerDashboard';
 import VendorDashboard from './pages/VendorDashboard';
 import DeliveryDashboard from './pages/DeliveryDashboard';
 import MealPlanner from './pages/MealPlanner';
+import DishDetails from './pages/DishDetails';
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
     const { user, role, loading } = useAuth();
@@ -28,7 +29,7 @@ const AppContent = () => {
     const location = useLocation();
 
     // Hide the global navbar on Customer routes because CustomerDashboard has its own navbar
-    const hideGlobalNav = ['/', '/home', '/restaurants', '/menu', '/search', '/food-details', '/cart', '/checkout', '/orders', '/profile'].includes(location.pathname) || location.pathname.startsWith('/customer');
+    const hideGlobalNav = ['/', '/home', '/restaurants', '/menu', '/search', '/dish', '/cart', '/checkout', '/orders', '/profile'].includes(location.pathname) || location.pathname.startsWith('/customer') || location.pathname.startsWith('/dish');
 
     return (
         <>
@@ -65,7 +66,7 @@ const AppContent = () => {
                 <Route path="/restaurants" element={<CustomerDashboard />} />
                 <Route path="/menu" element={<CustomerDashboard />} />
                 <Route path="/search" element={<CustomerDashboard />} />
-                <Route path="/food-details" element={<CustomerDashboard />} />
+                <Route path="/dish/:id" element={<DishDetails />} />
 
                 {/* Auth Routes */}
                 <Route path="/login" element={<Auth isLogin={true} />} />
@@ -105,15 +106,57 @@ const AppContent = () => {
                     path="/delivery/dashboard"
                     element={<ProtectedRoute allowedRoles={['delivery']}><DeliveryDashboard /></ProtectedRoute>}
                 />
+                
+                {/* Visual debug route for 404s/Black screens */}
+                <Route
+                    path="*"
+                    element={
+                        <div style={{ padding: '80px', textAlign: 'center', background: '#222', color: '#ffb347', minHeight: '100vh', fontSize: '2rem' }}>
+                            <h1>404 ROUTE NOT MATCHED: {location.pathname}</h1>
+                            <p>You have hit a blank route configuration error. Check your URL.</p>
+                            <a href="/" style={{ color: 'white', textDecoration: 'underline' }}>Go Home</a>
+                        </div>
+                    }
+                />
             </Routes>
         </>
     );
 };
 
+import React from 'react';
+
+class ErrorBoundary extends React.Component {
+  constructor(props) {
+    super(props);
+    this.state = { hasError: false, error: null, info: null };
+  }
+  static getDerivedStateFromError(error) {
+    return { hasError: true, error };
+  }
+  componentDidCatch(error, info) {
+    console.error("ErrorBoundary caught an error", error, info);
+    this.setState({ info });
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ padding: '40px', background: 'red', color: 'white', minHeight: '100vh' }}>
+          <h1 style={{ fontSize: '3rem' }}>React Crash!</h1>
+          <p style={{ fontSize: '1.5rem', whiteSpace: 'pre-wrap' }}>{this.state.error?.toString()}</p>
+          <pre style={{ overflowX: 'auto', background: 'rgba(0,0,0,0.5)', padding: '20px' }}>{this.state.info?.componentStack}</pre>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export default function App() {
     return (
-        <BrowserRouter>
-            <AppContent />
-        </BrowserRouter>
+        <ErrorBoundary>
+            <BrowserRouter>
+                <AppContent />
+            </BrowserRouter>
+        </ErrorBoundary>
     );
 }

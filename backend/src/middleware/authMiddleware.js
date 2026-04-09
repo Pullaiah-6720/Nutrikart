@@ -19,7 +19,8 @@ const authenticateToken = (req, res, next) => {
 
         req.user = {
             id: decoded.sub,
-            email: decoded.email
+            email: decoded.email,
+            role: decoded.role || null  // Include role from token if present (used by bypass admin accounts)
         };
 
         next();

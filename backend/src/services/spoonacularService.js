@@ -22,9 +22,7 @@ class SpoonacularService {
                 throw new Error('SPOONACULAR_API_KEY is not defined in the environment variables.');
             }
 
-            // 1. Format the semantic title for Spoonacular to process via Natural Language
-            // Example Output: "150g Chicken Dum Biryani"
-            const queryTitle = `${weightGrams}g ${foodName}`;
+            const queryTitle = foodName;
 
             // 2. Fetch data from Spoonacular's guessNutrition Endpoint
             const response = await axios.get(this.baseURL, {
@@ -39,34 +37,16 @@ class SpoonacularService {
             // 3. Process the response payload mapping the specific constraints (Calories, Carbs, Fat, Protein + more)
             // Error Handling: API sometimes returns empty bounds if food is unrecognized
             if (!data.calories) {
-                return [
-                    { name: "Notice", amount: 0, unit: "unknown" }
-                ];
+                return null;
             }
 
             // Spoonacular returns primitive flat properties: `data.calories.value`, `data.protein.value`, `data.fat.value`, `data.carbs.value`
-            const nutrients = [
-                {
-                    name: "Calories",
-                    amount: Math.round(data.calories?.value || 0),
-                    unit: data.calories?.unit || "kcal"
-                },
-                {
-                    name: "Protein",
-                    amount: Math.round(data.protein?.value || 0),
-                    unit: data.protein?.unit || "g"
-                },
-                {
-                    name: "Fat",
-                    amount: Math.round(data.fat?.value || 0),
-                    unit: data.fat?.unit || "g"
-                },
-                {
-                    name: "Carbohydrates",
-                    amount: Math.round(data.carbs?.value || 0),
-                    unit: data.carbs?.unit || "g"
-                }
-            ];
+            const nutrients = {
+                calories: Math.round(data.calories?.value || 0),
+                protein: Math.round(data.protein?.value || 0),
+                fat: Math.round(data.fat?.value || 0),
+                carbs: Math.round(data.carbs?.value || 0)
+            };
 
             return nutrients;
 

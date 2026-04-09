@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { supabase } from '../services/api';
+import { supabase, VITE_API_BASE_URL } from '../services/api';
 import { useAuth } from '../context/AuthContext';
 import { Navigate } from 'react-router-dom';
 
@@ -13,6 +13,12 @@ export default function Auth({ isLogin }) {
     const [selectedRole, setSelectedRole] = useState('customer');
     const [loading, setLoading] = useState(false);
     const [errorText, setErrorText] = useState('');
+
+    const phoneRegex = /^(?!([0-9])\1{9})[6-9][0-9]{9}$/;
+    
+    // Check if form is valid to enable/disable submit button dynamically
+    const isPhoneValid = isLogin || phoneRegex.test(phone);
+    const isFormValid = isLogin ? (email && password) : (email && password && fullName && phone && isPhoneValid);
 
     if (user) {
         // Redirect to respective dashboard
@@ -30,14 +36,14 @@ export default function Auth({ isLogin }) {
                 if (email === 'pullaiah@gmail.com' && password === 'Pullaiah') {
                     // Create a fake token/user to instantly bypass normal Supabase checks
                     localStorage.setItem('nutrikart_super_admin', 'true');
-                    const bypassPayload = btoa(JSON.stringify({ sub: '056c7e42-a236-4088-8421-80a27cb4e8e4', email: 'pullaiah@gmail.com' }));
+                    const bypassPayload = btoa(JSON.stringify({ sub: '056c7e42-a236-4088-8421-80a27cb4e8e4', email: 'pullaiah@gmail.com', role: 'admin' }));
                     localStorage.setItem('nutrikart_admin_token', `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.${bypassPayload}.dummy_signature`);
                     return window.location.href = '/admin/dashboard';
                 }
 
                 // Perform direct login using Express Backend API wrapper instead of Supabase directly if you prefer
                 // For speed, logging in via API:
-                const res = await fetch('http://localhost:5000/api/auth/login', {
+                const res = await fetch(`${VITE_API_BASE_URL}/auth/login`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ email, password })
@@ -65,7 +71,12 @@ export default function Auth({ isLogin }) {
 
             } else {
                 // Registration Workflow
-                const res = await fetch('http://localhost:5000/api/auth/register', {
+                const phoneRegex = /^(?!([0-9])\1{9})[6-9][0-9]{9}$/;
+                if (!phoneRegex.test(phone)) {
+                    throw new Error("Invalid mobile number");
+                }
+
+                const res = await fetch(`${VITE_API_BASE_URL}/auth/signup`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ email, password, full_name: fullName, phone_number: phone, role: selectedRole })
@@ -111,9 +122,19 @@ export default function Auth({ isLogin }) {
                                     type="text"
                                     className="form-input"
                                     value={phone}
-                                    onChange={(e) => setPhone(e.target.value)}
+                                    onChange={(e) => {
+                                        // Only allow digits to be typed and max 10 characters
+                                        const numericValue = e.target.value.replace(/\D/g, '');
+                                        if (numericValue.length <= 10) {
+                                            setPhone(numericValue);
+                                        }
+                                    }}
+                                    maxLength="10"
                                     required
                                 />
+                                {phone && !isPhoneValid && (
+                                    <small style={{ color: 'var(--danger)', marginTop: '4px', display: 'block' }}>Invalid mobile number (must be 10 digits starting with 6-9)</small>
+                                )}
                             </div>
                             <div className="form-group">
                                 <label className="form-label">Account Type</label>
@@ -152,7 +173,7 @@ export default function Auth({ isLogin }) {
                         />
                     </div>
 
-                    <button type="submit" className="btn btn-primary btn-block" disabled={loading}>
+                    <button type="submit" className="btn btn-primary btn-block" disabled={loading || !isFormValid}>
                         {loading ? 'Processing...' : (isLogin ? 'Log In' : 'Sign Up')}
                     </button>
                 </form>

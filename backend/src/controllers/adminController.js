@@ -33,7 +33,8 @@ exports.getAllRestaurants = async (req, res) => {
             totalPages: Math.ceil(count / limit)
         });
     } catch (error) {
-        res.status(500).json({ error: 'Failed to fetch restaurants.' });
+        console.error('getAllRestaurants Error:', error);
+        res.status(500).json({ error: error.message || 'Failed to fetch restaurants.' });
     }
 };
 
@@ -51,7 +52,8 @@ exports.getPendingRestaurants = async (req, res) => {
 
         res.status(200).json(data);
     } catch (error) {
-        res.status(500).json({ error: 'Failed to fetch pending restaurants.' });
+        console.error('getPendingRestaurants Error:', error);
+        res.status(500).json({ error: error.message || 'Failed to fetch pending restaurants.' });
     }
 };
 
@@ -99,6 +101,8 @@ exports.getAllCustomers = async (req, res) => {
             .eq('role', 'customer');
 
         if (error) throw error;
+        
+        console.log('Fetched Customers from Real DB:', data);
 
         res.status(200).json(data);
     } catch (error) {
@@ -117,9 +121,63 @@ exports.getAllVendors = async (req, res) => {
             .eq('role', 'vendor');
 
         if (error) throw error;
+        
+        console.log('Fetched Vendors from Real DB:', data);
 
         res.status(200).json(data);
     } catch (error) {
         res.status(500).json({ error: 'Failed to fetch vendors.' });
+    }
+};
+
+exports.getAllOrders = async (req, res) => {
+    try {
+        const { data, error } = await supabase
+            .from('orders')
+            .select(`*, user:users(full_name, email), restaurant:restaurants(name)`)
+            .order('created_at', { ascending: false });
+        if (error) throw error;
+        res.status(200).json(data);
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to fetch orders.' });
+    }
+};
+
+exports.getAllDishes = async (req, res) => {
+    try {
+        const { data, error } = await supabase
+            .from('food_items')
+            .select(`*, restaurant:restaurants(name)`)
+            .order('created_at', { ascending: false });
+        if (error) throw error;
+        res.status(200).json(data);
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to fetch dishes.' });
+    }
+};
+
+exports.deleteDish = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { error } = await supabase.from('food_items').delete().eq('id', id);
+        if (error) throw error;
+        res.status(200).json({ message: 'Dish deleted successfully.' });
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to delete dish.' });
+    }
+};
+
+exports.deleteUser = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { error } = await supabase.auth.admin.deleteUser(id);
+        if (error) {
+            // Local fallback if admin deletion fails/not configured
+            const { error: dbError } = await supabase.from('users').delete().eq('id', id);
+            if (dbError) throw dbError;
+        }
+        res.status(200).json({ message: 'User deleted successfully.' });
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to delete user.' });
     }
 };

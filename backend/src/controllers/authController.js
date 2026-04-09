@@ -3,7 +3,16 @@ const supabase = require('../config/db');
 // Add a quick fix utility function explicitly designed to bypass auth rate limits by directly injecting mock data to public.users if Supabase Auth refuses the first layer due to email spam protection
 const handleBypassRegister = async (req, res) => {
     try {
-        const { email, full_name, phone_number, role } = req.body;
+        let { email, full_name, phone_number, role } = req.body;
+
+        if (!role || !['customer', 'vendor', 'admin'].includes(role)) {
+            role = 'customer';
+        }
+
+        const phoneRegex = /^(?!([0-9])\1{9})[6-9][0-9]{9}$/;
+        if (!phoneRegex.test(phone_number)) {
+            return res.status(400).json({ error: 'Invalid mobile number' });
+        }
 
         const dummyUUID = require('crypto').randomUUID(); // Just to store in public safely without strictly waiting for auth
 
@@ -39,7 +48,16 @@ const handleBypassRegister = async (req, res) => {
 
 exports.register = async (req, res) => {
     try {
-        const { email, password, full_name, phone_number, role } = req.body;
+        let { email, password, full_name, phone_number, role } = req.body;
+
+        if (!role || !['customer', 'vendor', 'admin'].includes(role)) {
+            role = 'customer';
+        }
+
+        const phoneRegex = /^(?!([0-9])\1{9})[6-9][0-9]{9}$/;
+        if (!phoneRegex.test(phone_number)) {
+            return res.status(400).json({ error: 'Invalid mobile number' });
+        }
 
         const { data, error } = await supabase.auth.signUp({
             email,
@@ -92,7 +110,11 @@ exports.register = async (req, res) => {
 
     } catch (err) {
         console.error('Registration Error:', err.message);
-        res.status(400).json({ error: err.message });
+        let errorMsg = err.message;
+        if (errorMsg.includes('fetch failed')) {
+            errorMsg = 'Could not connect to database (Supabase Network Error). Please verify your SUPABASE_URL.';
+        }
+        res.status(400).json({ error: errorMsg });
     }
 };
 
@@ -148,7 +170,8 @@ exports.login = async (req, res) => {
             user_id: data.user.id,
             token: data.session.access_token,
             role: dbUser.role,
-            full_name: dbUser.full_name
+            full_name: dbUser.full_name,
+            isBypassed: true // Automatically treat mock intercepted logins as bypassed on the frontend
         });
 
     } catch (err) {
