@@ -1,0 +1,10 @@
+----------------------------
+PROBING SUPABASE CONNECTION
+Fetching vendor accounts...
+Supabase Probe Success! DB Reachable.
+----------------------------
+Found 20 vendor accounts.
+Deleting existing restaurants...
+All existing restaurants deleted.
+Inserting 20 new restaurants...
+Error seeding restaurants: {"code":"PGRST204","details":null,"hint":null,"message":"Could not find the 'bank_account_number' column of 'restaurants' in the schema cache"}

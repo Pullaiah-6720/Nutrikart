@@ -46,7 +46,7 @@ export default function Auth({ isLogin }) {
                 const res = await fetch(`${VITE_API_BASE_URL}/auth/login`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email, password })
+                    body: JSON.stringify({ email: email.trim(), password })
                 });
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.error);
@@ -79,12 +79,13 @@ export default function Auth({ isLogin }) {
                 const res = await fetch(`${VITE_API_BASE_URL}/auth/signup`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email, password, full_name: fullName, phone_number: phone, role: selectedRole })
+                    body: JSON.stringify({ email: email.trim(), password, full_name: fullName.trim(), phone_number: phone.trim(), role: selectedRole })
                 });
                 const data = await res.json();
                 if (!res.ok) throw new Error(data.error);
 
                 alert('Registration Successful! You can now log in.');
+                window.location.href = '/login';
             }
         } catch (err) {
             setErrorText(err.message);

@@ -1,0 +1,34 @@
+On branch main
+Your branch is up to date with 'origin/main'.
+
+Changes not staged for commit:
+  (use "git add <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   README.md
+	modified:   backend/package-lock.json
+	modified:   backend/package.json
+	modified:   backend/src/controllers/adminController.js
+	modified:   backend/src/controllers/authController.js
+	modified:   backend/src/controllers/foodController.js
+	modified:   backend/src/routes/adminRoutes.js
+	modified:   backend/src/routes/foodRoutes.js
+	modified:   backend/src/routes/orderRoutes.js
+	modified:   db/supabase_schema.sql
+	modified:   frontend/src/pages/AdminDashboard.jsx
+	modified:   frontend/src/pages/Auth.jsx
+	modified:   frontend/src/pages/CustomerDashboard.jsx
+	modified:   frontend/src/pages/VendorDashboard.jsx
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	backend/map_items.js
+	backend/out.json
+	backend/output_log.txt
+	backend/seed_food_items.js
+	backend/seed_popular_dishes.js
+	backend/seed_restaurants.js
+	git_info.txt
+	item details.csv
+	mapped_food_dataset.csv
+
+no changes added to commit (use "git add" and/or "git commit -a")

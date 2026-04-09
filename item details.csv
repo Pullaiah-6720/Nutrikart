@@ -1,0 +1,497 @@
+restaurant_id,restaurant_name,location,item_id,name,single(price),full(price),Food_ittem image,type,non_veg,weight
+1,Nawabi Biryani House,Uppal,8,Mutton Keema Biryani,330,600,https://postimg.cc/dDzb9zg3,Biryani,Yes,400
+1,Nawabi Biryani House,Uppal,2,Chicken Fry Piece Biryani,260,470,https://postimg.cc/sM15DND8,Biryani,Yes,420
+1,Nawabi Biryani House,Uppal,18,Mutton Chops Fry,320,580,https://ibb.co/LGWpf0S,Starter,Yes,280
+1,Nawabi Biryani House,Uppal,16,Mutton Fry,300,550,https://ibb.co/XZmBznxB,Starter,Yes,250
+1,Nawabi Biryani House,Uppal,15,Chicken Tandoori,280,500,https://ibb.co/YFjdWSrW,Starter,Yes,300
+1,Nawabi Biryani House,Uppal,9,Paneer Biryani,220,400,https://postimg.cc/hQx3wtNJ,Biryani,No,380
+1,Nawabi Biryani House,Uppal,7,Mutton Fry Piece Biryani,330,600,https://postimg.cc/4YbRyBLs,Biryani,Yes,430
+1,Nawabi Biryani House,Uppal,6,Mutton Dum Biryani,320,580,https://postimg.cc/kVsC1fWr,Biryani,Yes,420
+1,Nawabi Biryani House,Uppal,28,Pesarattu,110,200,https://ibb.co/4njQVLMV,Tiffin,No,200
+1,Nawabi Biryani House,Uppal,39,Lassi,80,140,https://ibb.co/BkBTr3v,Beverage,No,250
+1,Nawabi Biryani House,Uppal,1,Hyderabadi Chicken Dum Biryani,250,450,https://postimg.cc/64KkLZ1h,Biryani,Yes,400
+1,Nawabi Biryani House,Uppal,3,Chicken Boneless Biryani,270,480,https://postimg.cc/2bdZKp2N,Biryani,Yes,380
+1,Nawabi Biryani House,Uppal,34,Chicken Pizza,240,430,https://ibb.co/VWgpKPDW,Pizza,Yes,300
+1,Nawabi Biryani House,Uppal,40,Milkshake,150,260,https://ibb.co/d4trFyzr,Beverage,No,300
+1,Nawabi Biryani House,Uppal,17,Mutton Seekh Kebab,280,500,https://ibb.co/pBTJPypp,Starter,Yes,230
+1,Nawabi Biryani House,Uppal,20,Paneer Tikka,210,380,https://ibb.co/0y9G1sy4,Starter,No,250
+1,Nawabi Biryani House,Uppal,30,Chicken Dosa,150,270,https://ibb.co/Y4YZ6QWq,Tiffin,Yes,300
+1,Nawabi Biryani House,Uppal,38,Qubani Ka Meetha,130,240,https://ibb.co/60jcbHYb,Dessert,No,200
+1,Nawabi Biryani House,Uppal,32,Margherita Pizza,180,320,https://ibb.co/ns0cncR5,Pizza,No,250
+1,Nawabi Biryani House,Uppal,21,Chilli Paneer,190,340,https://ibb.co/NgGn7PJH,Starter,No,220
+1,Nawabi Biryani House,Uppal,23,Prawns Curry,320,580,https://ibb.co/Q3P0ghLs,Main Course,Yes,250
+1,Nawabi Biryani House,Uppal,14,Chicken Lollipop,180,320,https://ibb.co/8nPKk11f,Starter,Yes,220
+1,Nawabi Biryani House,Uppal,27,Pongal,90,160,https://ibb.co/5XcF6wpz,Tiffin,No,300
+1,Nawabi Biryani House,Uppal,36,Gulab Jamun,90,160,https://ibb.co/0VKDwgKN,Dessert,No,150
+1,Nawabi Biryani House,Uppal,35,BBQ Chicken Pizza,260,470,https://ibb.co/VWgpKPDW,Pizza,Yes,320
+1,Nawabi Biryani House,Uppal,13,Chilli Chicken,190,340,https://ibb.co/xVM5TD3,Starter,Yes,200
+1,Nawabi Biryani House,Uppal,19,Paneer Butter Masala,220,400,https://ibb.co/0RpwJ4tP,Curry,No,300
+1,Nawabi Biryani House,Uppal,24,Prawns 65,300,550,https://ibb.co/bRzncVv6,Starter,Yes,200
+1,Nawabi Biryani House,Uppal,29,Egg Dosa,120,220,https://ibb.co/9mW2C2x4,Tiffin,Yes,250
+1,Nawabi Biryani House,Uppal,22,Prawns Fry,300,550,https://ibb.co/bGb1tSS,Main Course,Yes,200
+2,Royal Spice Kitchen,Nagole,18,Mutton Chops Fry,320,580,https://ibb.co/LGWpf0S,Starter,Yes,280
+2,Royal Spice Kitchen,Nagole,10,Prawns Biryani,340,620,https://postimg.cc/FfRCvZw8,Biryani,Yes,380
+2,Royal Spice Kitchen,Nagole,14,Chicken Lollipop,180,320,https://ibb.co/8nPKk11f,Starter,Yes,220
+2,Royal Spice Kitchen,Nagole,22,Prawns Fry,300,550,https://ibb.co/bGb1tSS,Main Course,Yes,200
+2,Royal Spice Kitchen,Nagole,7,Mutton Fry Piece Biryani,330,600,https://postimg.cc/4YbRyBLs,Biryani,Yes,430
+2,Royal Spice Kitchen,Nagole,6,Mutton Dum Biryani,320,580,https://postimg.cc/kVsC1fWr,Biryani,Yes,420
+2,Royal Spice Kitchen,Nagole,25,Idli,60,110,https://ibb.co/v66pfv7Z,Tiffin,No,150
+2,Royal Spice Kitchen,Nagole,36,Gulab Jamun,90,160,https://ibb.co/0VKDwgKN,Dessert,No,150
+2,Royal Spice Kitchen,Nagole,23,Prawns Curry,320,580,https://ibb.co/Q3P0ghLs,Main Course,Yes,250
+2,Royal Spice Kitchen,Nagole,28,Pesarattu,110,200,https://ibb.co/4njQVLMV,Tiffin,No,200
+2,Royal Spice Kitchen,Nagole,12,Chicken Majestic,200,360,https://postimg.cc/crhcJ376,Starter,Yes,220
+2,Royal Spice Kitchen,Nagole,20,Paneer Tikka,210,380,https://ibb.co/0y9G1sy4,Starter,No,250
+2,Royal Spice Kitchen,Nagole,9,Paneer Biryani,220,400,https://postimg.cc/hQx3wtNJ,Biryani,No,380
+2,Royal Spice Kitchen,Nagole,26,Masala Dosa,100,180,https://ibb.co/gLWrJMn9,Tiffin,No,250
+2,Royal Spice Kitchen,Nagole,2,Chicken Fry Piece Biryani,260,470,https://postimg.cc/sM15DND8,Biryani,Yes,420
+2,Royal Spice Kitchen,Nagole,24,Prawns 65,300,550,https://ibb.co/bRzncVv6,Starter,Yes,200
+2,Royal Spice Kitchen,Nagole,15,Chicken Tandoori,280,500,https://ibb.co/YFjdWSrW,Starter,Yes,300
+2,Royal Spice Kitchen,Nagole,40,Milkshake,150,260,https://ibb.co/d4trFyzr,Beverage,No,300
+2,Royal Spice Kitchen,Nagole,4,Chicken 65 Biryani,260,470,https://postimg.cc/S2ZysDK2,Biryani,Yes,400
+2,Royal Spice Kitchen,Nagole,13,Chilli Chicken,190,340,https://ibb.co/xVM5TD3,Starter,Yes,200
+2,Royal Spice Kitchen,Nagole,3,Chicken Boneless Biryani,270,480,https://postimg.cc/2bdZKp2N,Biryani,Yes,380
+2,Royal Spice Kitchen,Nagole,32,Margherita Pizza,180,320,https://ibb.co/ns0cncR5,Pizza,No,250
+2,Royal Spice Kitchen,Nagole,39,Lassi,80,140,https://ibb.co/BkBTr3v,Beverage,No,250
+2,Royal Spice Kitchen,Nagole,30,Chicken Dosa,150,270,https://ibb.co/Y4YZ6QWq,Tiffin,Yes,300
+2,Royal Spice Kitchen,Nagole,33,Paneer Tikka Pizza,220,400,https://ibb.co/9kJwmqpd,Pizza,No,280
+3,Deccan Delight,LB Nagar,3,Chicken Boneless Biryani,270,480,https://postimg.cc/2bdZKp2N,Biryani,Yes,380
+3,Deccan Delight,LB Nagar,15,Chicken Tandoori,280,500,https://ibb.co/YFjdWSrW,Starter,Yes,300
+3,Deccan Delight,LB Nagar,19,Paneer Butter Masala,220,400,https://ibb.co/0RpwJ4tP,Curry,No,300
+3,Deccan Delight,LB Nagar,6,Mutton Dum Biryani,320,580,https://postimg.cc/kVsC1fWr,Biryani,Yes,420
+3,Deccan Delight,LB Nagar,39,Lassi,80,140,https://ibb.co/BkBTr3v,Beverage,No,250
+3,Deccan Delight,LB Nagar,7,Mutton Fry Piece Biryani,330,600,https://postimg.cc/4YbRyBLs,Biryani,Yes,430
+3,Deccan Delight,LB Nagar,25,Idli,60,110,https://ibb.co/v66pfv7Z,Tiffin,No,150
+3,Deccan Delight,LB Nagar,18,Mutton Chops Fry,320,580,https://ibb.co/LGWpf0S,Starter,Yes,280
+3,Deccan Delight,LB Nagar,30,Chicken Dosa,150,270,https://ibb.co/Y4YZ6QWq,Tiffin,Yes,300
+3,Deccan Delight,LB Nagar,21,Chilli Paneer,190,340,https://ibb.co/NgGn7PJH,Starter,No,220
+3,Deccan Delight,LB Nagar,27,Pongal,90,160,https://ibb.co/5XcF6wpz,Tiffin,No,300
+3,Deccan Delight,LB Nagar,12,Chicken Majestic,200,360,https://postimg.cc/crhcJ376,Starter,Yes,220
+3,Deccan Delight,LB Nagar,37,Double Ka Meetha,120,220,https://ibb.co/ksmLSbRq,Dessert,No,180
+3,Deccan Delight,LB Nagar,29,Egg Dosa,120,220,https://ibb.co/9mW2C2x4,Tiffin,Yes,250
+3,Deccan Delight,LB Nagar,32,Margherita Pizza,180,320,https://ibb.co/ns0cncR5,Pizza,No,250
+3,Deccan Delight,LB Nagar,35,BBQ Chicken Pizza,260,470,https://ibb.co/VWgpKPDW,Pizza,Yes,320
+3,Deccan Delight,LB Nagar,22,Prawns Fry,300,550,https://ibb.co/bGb1tSS,Main Course,Yes,200
+3,Deccan Delight,LB Nagar,9,Paneer Biryani,220,400,https://postimg.cc/hQx3wtNJ,Biryani,No,380
+3,Deccan Delight,LB Nagar,24,Prawns 65,300,550,https://ibb.co/bRzncVv6,Starter,Yes,200
+3,Deccan Delight,LB Nagar,31,Keema Dosa,160,290,https://ibb.co/JWHMvKjS,Tiffin,Yes,320
+3,Deccan Delight,LB Nagar,40,Milkshake,150,260,https://ibb.co/d4trFyzr,Beverage,No,300
+4,Biryani Adda,Uppal,11,Chicken 65,180,320,https://postimg.cc/PPj6JhBB,Starter,Yes,200
+4,Biryani Adda,Uppal,35,BBQ Chicken Pizza,260,470,https://ibb.co/VWgpKPDW,Pizza,Yes,320
+4,Biryani Adda,Uppal,16,Mutton Fry,300,550,https://ibb.co/XZmBznxB,Starter,Yes,250
+4,Biryani Adda,Uppal,40,Milkshake,150,260,https://ibb.co/d4trFyzr,Beverage,No,300
+4,Biryani Adda,Uppal,30,Chicken Dosa,150,270,https://ibb.co/Y4YZ6QWq,Tiffin,Yes,300
+4,Biryani Adda,Uppal,25,Idli,60,110,https://ibb.co/v66pfv7Z,Tiffin,No,150
+4,Biryani Adda,Uppal,18,Mutton Chops Fry,320,580,https://ibb.co/LGWpf0S,Starter,Yes,280
+4,Biryani Adda,Uppal,15,Chicken Tandoori,280,500,https://ibb.co/YFjdWSrW,Starter,Yes,300
+4,Biryani Adda,Uppal,21,Chilli Paneer,190,340,https://ibb.co/NgGn7PJH,Starter,No,220
+4,Biryani Adda,Uppal,27,Pongal,90,160,https://ibb.co/5XcF6wpz,Tiffin,No,300
+4,Biryani Adda,Uppal,39,Lassi,80,140,https://ibb.co/BkBTr3v,Beverage,No,250
+4,Biryani Adda,Uppal,36,Gulab Jamun,90,160,https://ibb.co/0VKDwgKN,Dessert,No,150
+4,Biryani Adda,Uppal,2,Chicken Fry Piece Biryani,260,470,https://postimg.cc/sM15DND8,Biryani,Yes,420
+4,Biryani Adda,Uppal,8,Mutton Keema Biryani,330,600,https://postimg.cc/dDzb9zg3,Biryani,Yes,400
+4,Biryani Adda,Uppal,28,Pesarattu,110,200,https://ibb.co/4njQVLMV,Tiffin,No,200
+4,Biryani Adda,Uppal,37,Double Ka Meetha,120,220,https://ibb.co/ksmLSbRq,Dessert,No,180
+4,Biryani Adda,Uppal,13,Chilli Chicken,190,340,https://ibb.co/xVM5TD3,Starter,Yes,200
+4,Biryani Adda,Uppal,9,Paneer Biryani,220,400,https://postimg.cc/hQx3wtNJ,Biryani,No,380
+4,Biryani Adda,Uppal,3,Chicken Boneless Biryani,270,480,https://postimg.cc/2bdZKp2N,Biryani,Yes,380
+4,Biryani Adda,Uppal,7,Mutton Fry Piece Biryani,330,600,https://postimg.cc/4YbRyBLs,Biryani,Yes,430
+4,Biryani Adda,Uppal,19,Paneer Butter Masala,220,400,https://ibb.co/0RpwJ4tP,Curry,No,300
+4,Biryani Adda,Uppal,29,Egg Dosa,120,220,https://ibb.co/9mW2C2x4,Tiffin,Yes,250
+4,Biryani Adda,Uppal,32,Margherita Pizza,180,320,https://ibb.co/ns0cncR5,Pizza,No,250
+4,Biryani Adda,Uppal,38,Qubani Ka Meetha,130,240,https://ibb.co/60jcbHYb,Dessert,No,200
+4,Biryani Adda,Uppal,24,Prawns 65,300,550,https://ibb.co/bRzncVv6,Starter,Yes,200
+4,Biryani Adda,Uppal,33,Paneer Tikka Pizza,220,400,https://ibb.co/9kJwmqpd,Pizza,No,280
+4,Biryani Adda,Uppal,20,Paneer Tikka,210,380,https://ibb.co/0y9G1sy4,Starter,No,250
+4,Biryani Adda,Uppal,31,Keema Dosa,160,290,https://ibb.co/JWHMvKjS,Tiffin,Yes,320
+4,Biryani Adda,Uppal,22,Prawns Fry,300,550,https://ibb.co/bGb1tSS,Main Course,Yes,200
+5,Spice Route Restaurant,Nagole,9,Paneer Biryani,220,400,https://postimg.cc/hQx3wtNJ,Biryani,No,380
+5,Spice Route Restaurant,Nagole,16,Mutton Fry,300,550,https://ibb.co/XZmBznxB,Starter,Yes,250
+5,Spice Route Restaurant,Nagole,36,Gulab Jamun,90,160,https://ibb.co/0VKDwgKN,Dessert,No,150
+5,Spice Route Restaurant,Nagole,35,BBQ Chicken Pizza,260,470,https://ibb.co/VWgpKPDW,Pizza,Yes,320
+5,Spice Route Restaurant,Nagole,17,Mutton Seekh Kebab,280,500,https://ibb.co/pBTJPypp,Starter,Yes,230
+5,Spice Route Restaurant,Nagole,28,Pesarattu,110,200,https://ibb.co/4njQVLMV,Tiffin,No,200
+5,Spice Route Restaurant,Nagole,26,Masala Dosa,100,180,https://ibb.co/gLWrJMn9,Tiffin,No,250
+5,Spice Route Restaurant,Nagole,24,Prawns 65,300,550,https://ibb.co/bRzncVv6,Starter,Yes,200
+5,Spice Route Restaurant,Nagole,15,Chicken Tandoori,280,500,https://ibb.co/YFjdWSrW,Starter,Yes,300
+5,Spice Route Restaurant,Nagole,5,Chicken Tikka Biryani,270,480,https://postimg.cc/KR3ZG7hL,Biryani,Yes,390
+5,Spice Route Restaurant,Nagole,38,Qubani Ka Meetha,130,240,https://ibb.co/60jcbHYb,Dessert,No,200
+5,Spice Route Restaurant,Nagole,39,Lassi,80,140,https://ibb.co/BkBTr3v,Beverage,No,250
+5,Spice Route Restaurant,Nagole,3,Chicken Boneless Biryani,270,480,https://postimg.cc/2bdZKp2N,Biryani,Yes,380
+5,Spice Route Restaurant,Nagole,25,Idli,60,110,https://ibb.co/v66pfv7Z,Tiffin,No,150
+5,Spice Route Restaurant,Nagole,2,Chicken Fry Piece Biryani,260,470,https://postimg.cc/sM15DND8,Biryani,Yes,420
+5,Spice Route Restaurant,Nagole,4,Chicken 65 Biryani,260,470,https://postimg.cc/S2ZysDK2,Biryani,Yes,400
+5,Spice Route Restaurant,Nagole,31,Keema Dosa,160,290,https://ibb.co/JWHMvKjS,Tiffin,Yes,320
+5,Spice Route Restaurant,Nagole,21,Chilli Paneer,190,340,https://ibb.co/NgGn7PJH,Starter,No,220
+5,Spice Route Restaurant,Nagole,6,Mutton Dum Biryani,320,580,https://postimg.cc/kVsC1fWr,Biryani,Yes,420
+5,Spice Route Restaurant,Nagole,14,Chicken Lollipop,180,320,https://ibb.co/8nPKk11f,Starter,Yes,220
+5,Spice Route Restaurant,Nagole,20,Paneer Tikka,210,380,https://ibb.co/0y9G1sy4,Starter,No,250
+5,Spice Route Restaurant,Nagole,37,Double Ka Meetha,120,220,https://ibb.co/ksmLSbRq,Dessert,No,180
+5,Spice Route Restaurant,Nagole,13,Chilli Chicken,190,340,https://ibb.co/xVM5TD3,Starter,Yes,200
+5,Spice Route Restaurant,Nagole,18,Mutton Chops Fry,320,580,https://ibb.co/LGWpf0S,Starter,Yes,280
+6,Hyderabad Food Court,LB Nagar,30,Chicken Dosa,150,270,https://ibb.co/Y4YZ6QWq,Tiffin,Yes,300
+6,Hyderabad Food Court,LB Nagar,34,Chicken Pizza,240,430,https://ibb.co/VWgpKPDW,Pizza,Yes,300
+6,Hyderabad Food Court,LB Nagar,17,Mutton Seekh Kebab,280,500,https://ibb.co/pBTJPypp,Starter,Yes,230
+6,Hyderabad Food Court,LB Nagar,36,Gulab Jamun,90,160,https://ibb.co/0VKDwgKN,Dessert,No,150
+6,Hyderabad Food Court,LB Nagar,1,Hyderabadi Chicken Dum Biryani,250,450,https://postimg.cc/64KkLZ1h,Biryani,Yes,400
+6,Hyderabad Food Court,LB Nagar,8,Mutton Keema Biryani,330,600,https://postimg.cc/dDzb9zg3,Biryani,Yes,400
+6,Hyderabad Food Court,LB Nagar,18,Mutton Chops Fry,320,580,https://ibb.co/LGWpf0S,Starter,Yes,280
+6,Hyderabad Food Court,LB Nagar,22,Prawns Fry,300,550,https://ibb.co/bGb1tSS,Main Course,Yes,200
+6,Hyderabad Food Court,LB Nagar,35,BBQ Chicken Pizza,260,470,https://ibb.co/VWgpKPDW,Pizza,Yes,320
+6,Hyderabad Food Court,LB Nagar,10,Prawns Biryani,340,620,https://postimg.cc/FfRCvZw8,Biryani,Yes,380
+6,Hyderabad Food Court,LB Nagar,14,Chicken Lollipop,180,320,https://ibb.co/8nPKk11f,Starter,Yes,220
+6,Hyderabad Food Court,LB Nagar,6,Mutton Dum Biryani,320,580,https://postimg.cc/kVsC1fWr,Biryani,Yes,420
+6,Hyderabad Food Court,LB Nagar,15,Chicken Tandoori,280,500,https://ibb.co/YFjdWSrW,Starter,Yes,300
+6,Hyderabad Food Court,LB Nagar,37,Double Ka Meetha,120,220,https://ibb.co/ksmLSbRq,Dessert,No,180
+6,Hyderabad Food Court,LB Nagar,24,Prawns 65,300,550,https://ibb.co/bRzncVv6,Starter,Yes,200
+6,Hyderabad Food Court,LB Nagar,26,Masala Dosa,100,180,https://ibb.co/gLWrJMn9,Tiffin,No,250
+6,Hyderabad Food Court,LB Nagar,9,Paneer Biryani,220,400,https://postimg.cc/hQx3wtNJ,Biryani,No,380
+6,Hyderabad Food Court,LB Nagar,38,Qubani Ka Meetha,130,240,https://ibb.co/60jcbHYb,Dessert,No,200
+6,Hyderabad Food Court,LB Nagar,29,Egg Dosa,120,220,https://ibb.co/9mW2C2x4,Tiffin,Yes,250
+6,Hyderabad Food Court,LB Nagar,23,Prawns Curry,320,580,https://ibb.co/Q3P0ghLs,Main Course,Yes,250
+6,Hyderabad Food Court,LB Nagar,4,Chicken 65 Biryani,260,470,https://postimg.cc/S2ZysDK2,Biryani,Yes,400
+6,Hyderabad Food Court,LB Nagar,31,Keema Dosa,160,290,https://ibb.co/JWHMvKjS,Tiffin,Yes,320
+6,Hyderabad Food Court,LB Nagar,21,Chilli Paneer,190,340,https://ibb.co/NgGn7PJH,Starter,No,220
+6,Hyderabad Food Court,LB Nagar,7,Mutton Fry Piece Biryani,330,600,https://postimg.cc/4YbRyBLs,Biryani,Yes,430
+6,Hyderabad Food Court,LB Nagar,5,Chicken Tikka Biryani,270,480,https://postimg.cc/KR3ZG7hL,Biryani,Yes,390
+6,Hyderabad Food Court,LB Nagar,33,Paneer Tikka Pizza,220,400,https://ibb.co/9kJwmqpd,Pizza,No,280
+6,Hyderabad Food Court,LB Nagar,13,Chilli Chicken,190,340,https://ibb.co/xVM5TD3,Starter,Yes,200
+6,Hyderabad Food Court,LB Nagar,3,Chicken Boneless Biryani,270,480,https://postimg.cc/2bdZKp2N,Biryani,Yes,380
+6,Hyderabad Food Court,LB Nagar,25,Idli,60,110,https://ibb.co/v66pfv7Z,Tiffin,No,150
+7,Urban Tandoor,Uppal,1,Hyderabadi Chicken Dum Biryani,250,450,https://postimg.cc/64KkLZ1h,Biryani,Yes,400
+7,Urban Tandoor,Uppal,39,Lassi,80,140,https://ibb.co/BkBTr3v,Beverage,No,250
+7,Urban Tandoor,Uppal,21,Chilli Paneer,190,340,https://ibb.co/NgGn7PJH,Starter,No,220
+7,Urban Tandoor,Uppal,32,Margherita Pizza,180,320,https://ibb.co/ns0cncR5,Pizza,No,250
+7,Urban Tandoor,Uppal,2,Chicken Fry Piece Biryani,260,470,https://postimg.cc/sM15DND8,Biryani,Yes,420
+7,Urban Tandoor,Uppal,8,Mutton Keema Biryani,330,600,https://postimg.cc/dDzb9zg3,Biryani,Yes,400
+7,Urban Tandoor,Uppal,24,Prawns 65,300,550,https://ibb.co/bRzncVv6,Starter,Yes,200
+7,Urban Tandoor,Uppal,20,Paneer Tikka,210,380,https://ibb.co/0y9G1sy4,Starter,No,250
+7,Urban Tandoor,Uppal,16,Mutton Fry,300,550,https://ibb.co/XZmBznxB,Starter,Yes,250
+7,Urban Tandoor,Uppal,36,Gulab Jamun,90,160,https://ibb.co/0VKDwgKN,Dessert,No,150
+7,Urban Tandoor,Uppal,35,BBQ Chicken Pizza,260,470,https://ibb.co/VWgpKPDW,Pizza,Yes,320
+7,Urban Tandoor,Uppal,29,Egg Dosa,120,220,https://ibb.co/9mW2C2x4,Tiffin,Yes,250
+7,Urban Tandoor,Uppal,19,Paneer Butter Masala,220,400,https://ibb.co/0RpwJ4tP,Curry,No,300
+7,Urban Tandoor,Uppal,3,Chicken Boneless Biryani,270,480,https://postimg.cc/2bdZKp2N,Biryani,Yes,380
+7,Urban Tandoor,Uppal,27,Pongal,90,160,https://ibb.co/5XcF6wpz,Tiffin,No,300
+7,Urban Tandoor,Uppal,34,Chicken Pizza,240,430,https://ibb.co/VWgpKPDW,Pizza,Yes,300
+7,Urban Tandoor,Uppal,37,Double Ka Meetha,120,220,https://ibb.co/ksmLSbRq,Dessert,No,180
+7,Urban Tandoor,Uppal,26,Masala Dosa,100,180,https://ibb.co/gLWrJMn9,Tiffin,No,250
+7,Urban Tandoor,Uppal,18,Mutton Chops Fry,320,580,https://ibb.co/LGWpf0S,Starter,Yes,280
+7,Urban Tandoor,Uppal,5,Chicken Tikka Biryani,270,480,https://postimg.cc/KR3ZG7hL,Biryani,Yes,390
+7,Urban Tandoor,Uppal,38,Qubani Ka Meetha,130,240,https://ibb.co/60jcbHYb,Dessert,No,200
+7,Urban Tandoor,Uppal,25,Idli,60,110,https://ibb.co/v66pfv7Z,Tiffin,No,150
+7,Urban Tandoor,Uppal,22,Prawns Fry,300,550,https://ibb.co/bGb1tSS,Main Course,Yes,200
+7,Urban Tandoor,Uppal,6,Mutton Dum Biryani,320,580,https://postimg.cc/kVsC1fWr,Biryani,Yes,420
+7,Urban Tandoor,Uppal,9,Paneer Biryani,220,400,https://postimg.cc/hQx3wtNJ,Biryani,No,380
+7,Urban Tandoor,Uppal,28,Pesarattu,110,200,https://ibb.co/4njQVLMV,Tiffin,No,200
+7,Urban Tandoor,Uppal,14,Chicken Lollipop,180,320,https://ibb.co/8nPKk11f,Starter,Yes,220
+7,Urban Tandoor,Uppal,10,Prawns Biryani,340,620,https://postimg.cc/FfRCvZw8,Biryani,Yes,380
+8,Grand Nawabs,Nagole,14,Chicken Lollipop,180,320,https://ibb.co/8nPKk11f,Starter,Yes,220
+8,Grand Nawabs,Nagole,35,BBQ Chicken Pizza,260,470,https://ibb.co/VWgpKPDW,Pizza,Yes,320
+8,Grand Nawabs,Nagole,13,Chilli Chicken,190,340,https://ibb.co/xVM5TD3,Starter,Yes,200
+8,Grand Nawabs,Nagole,20,Paneer Tikka,210,380,https://ibb.co/0y9G1sy4,Starter,No,250
+8,Grand Nawabs,Nagole,26,Masala Dosa,100,180,https://ibb.co/gLWrJMn9,Tiffin,No,250
+8,Grand Nawabs,Nagole,24,Prawns 65,300,550,https://ibb.co/bRzncVv6,Starter,Yes,200
+8,Grand Nawabs,Nagole,29,Egg Dosa,120,220,https://ibb.co/9mW2C2x4,Tiffin,Yes,250
+8,Grand Nawabs,Nagole,34,Chicken Pizza,240,430,https://ibb.co/VWgpKPDW,Pizza,Yes,300
+8,Grand Nawabs,Nagole,8,Mutton Keema Biryani,330,600,https://postimg.cc/dDzb9zg3,Biryani,Yes,400
+8,Grand Nawabs,Nagole,32,Margherita Pizza,180,320,https://ibb.co/ns0cncR5,Pizza,No,250
+8,Grand Nawabs,Nagole,31,Keema Dosa,160,290,https://ibb.co/JWHMvKjS,Tiffin,Yes,320
+8,Grand Nawabs,Nagole,3,Chicken Boneless Biryani,270,480,https://postimg.cc/2bdZKp2N,Biryani,Yes,380
+8,Grand Nawabs,Nagole,11,Chicken 65,180,320,https://postimg.cc/PPj6JhBB,Starter,Yes,200
+8,Grand Nawabs,Nagole,1,Hyderabadi Chicken Dum Biryani,250,450,https://postimg.cc/64KkLZ1h,Biryani,Yes,400
+8,Grand Nawabs,Nagole,19,Paneer Butter Masala,220,400,https://ibb.co/0RpwJ4tP,Curry,No,300
+8,Grand Nawabs,Nagole,18,Mutton Chops Fry,320,580,https://ibb.co/LGWpf0S,Starter,Yes,280
+8,Grand Nawabs,Nagole,30,Chicken Dosa,150,270,https://ibb.co/Y4YZ6QWq,Tiffin,Yes,300
+8,Grand Nawabs,Nagole,36,Gulab Jamun,90,160,https://ibb.co/0VKDwgKN,Dessert,No,150
+8,Grand Nawabs,Nagole,39,Lassi,80,140,https://ibb.co/BkBTr3v,Beverage,No,250
+8,Grand Nawabs,Nagole,27,Pongal,90,160,https://ibb.co/5XcF6wpz,Tiffin,No,300
+8,Grand Nawabs,Nagole,33,Paneer Tikka Pizza,220,400,https://ibb.co/9kJwmqpd,Pizza,No,280
+8,Grand Nawabs,Nagole,2,Chicken Fry Piece Biryani,260,470,https://postimg.cc/sM15DND8,Biryani,Yes,420
+8,Grand Nawabs,Nagole,22,Prawns Fry,300,550,https://ibb.co/bGb1tSS,Main Course,Yes,200
+8,Grand Nawabs,Nagole,37,Double Ka Meetha,120,220,https://ibb.co/ksmLSbRq,Dessert,No,180
+8,Grand Nawabs,Nagole,23,Prawns Curry,320,580,https://ibb.co/Q3P0ghLs,Main Course,Yes,250
+8,Grand Nawabs,Nagole,40,Milkshake,150,260,https://ibb.co/d4trFyzr,Beverage,No,300
+9,Foodies Hub,LB Nagar,5,Chicken Tikka Biryani,270,480,https://postimg.cc/KR3ZG7hL,Biryani,Yes,390
+9,Foodies Hub,LB Nagar,33,Paneer Tikka Pizza,220,400,https://ibb.co/9kJwmqpd,Pizza,No,280
+9,Foodies Hub,LB Nagar,16,Mutton Fry,300,550,https://ibb.co/XZmBznxB,Starter,Yes,250
+9,Foodies Hub,LB Nagar,18,Mutton Chops Fry,320,580,https://ibb.co/LGWpf0S,Starter,Yes,280
+9,Foodies Hub,LB Nagar,32,Margherita Pizza,180,320,https://ibb.co/ns0cncR5,Pizza,No,250
+9,Foodies Hub,LB Nagar,14,Chicken Lollipop,180,320,https://ibb.co/8nPKk11f,Starter,Yes,220
+9,Foodies Hub,LB Nagar,9,Paneer Biryani,220,400,https://postimg.cc/hQx3wtNJ,Biryani,No,380
+9,Foodies Hub,LB Nagar,31,Keema Dosa,160,290,https://ibb.co/JWHMvKjS,Tiffin,Yes,320
+9,Foodies Hub,LB Nagar,38,Qubani Ka Meetha,130,240,https://ibb.co/60jcbHYb,Dessert,No,200
+9,Foodies Hub,LB Nagar,26,Masala Dosa,100,180,https://ibb.co/gLWrJMn9,Tiffin,No,250
+9,Foodies Hub,LB Nagar,36,Gulab Jamun,90,160,https://ibb.co/0VKDwgKN,Dessert,No,150
+9,Foodies Hub,LB Nagar,39,Lassi,80,140,https://ibb.co/BkBTr3v,Beverage,No,250
+9,Foodies Hub,LB Nagar,35,BBQ Chicken Pizza,260,470,https://ibb.co/VWgpKPDW,Pizza,Yes,320
+9,Foodies Hub,LB Nagar,7,Mutton Fry Piece Biryani,330,600,https://postimg.cc/4YbRyBLs,Biryani,Yes,430
+9,Foodies Hub,LB Nagar,4,Chicken 65 Biryani,260,470,https://postimg.cc/S2ZysDK2,Biryani,Yes,400
+9,Foodies Hub,LB Nagar,29,Egg Dosa,120,220,https://ibb.co/9mW2C2x4,Tiffin,Yes,250
+9,Foodies Hub,LB Nagar,22,Prawns Fry,300,550,https://ibb.co/bGb1tSS,Main Course,Yes,200
+9,Foodies Hub,LB Nagar,28,Pesarattu,110,200,https://ibb.co/4njQVLMV,Tiffin,No,200
+9,Foodies Hub,LB Nagar,12,Chicken Majestic,200,360,https://postimg.cc/crhcJ376,Starter,Yes,220
+9,Foodies Hub,LB Nagar,23,Prawns Curry,320,580,https://ibb.co/Q3P0ghLs,Main Course,Yes,250
+9,Foodies Hub,LB Nagar,21,Chilli Paneer,190,340,https://ibb.co/NgGn7PJH,Starter,No,220
+9,Foodies Hub,LB Nagar,15,Chicken Tandoori,280,500,https://ibb.co/YFjdWSrW,Starter,Yes,300
+9,Foodies Hub,LB Nagar,2,Chicken Fry Piece Biryani,260,470,https://postimg.cc/sM15DND8,Biryani,Yes,420
+9,Foodies Hub,LB Nagar,25,Idli,60,110,https://ibb.co/v66pfv7Z,Tiffin,No,150
+9,Foodies Hub,LB Nagar,37,Double Ka Meetha,120,220,https://ibb.co/ksmLSbRq,Dessert,No,180
+10,Tasty Treats,Uppal,22,Prawns Fry,300,550,https://ibb.co/bGb1tSS,Main Course,Yes,200
+10,Tasty Treats,Uppal,7,Mutton Fry Piece Biryani,330,600,https://postimg.cc/4YbRyBLs,Biryani,Yes,430
+10,Tasty Treats,Uppal,16,Mutton Fry,300,550,https://ibb.co/XZmBznxB,Starter,Yes,250
+10,Tasty Treats,Uppal,13,Chilli Chicken,190,340,https://ibb.co/xVM5TD3,Starter,Yes,200
+10,Tasty Treats,Uppal,37,Double Ka Meetha,120,220,https://ibb.co/ksmLSbRq,Dessert,No,180
+10,Tasty Treats,Uppal,35,BBQ Chicken Pizza,260,470,https://ibb.co/VWgpKPDW,Pizza,Yes,320
+10,Tasty Treats,Uppal,29,Egg Dosa,120,220,https://ibb.co/9mW2C2x4,Tiffin,Yes,250
+10,Tasty Treats,Uppal,9,Paneer Biryani,220,400,https://postimg.cc/hQx3wtNJ,Biryani,No,380
+10,Tasty Treats,Uppal,28,Pesarattu,110,200,https://ibb.co/4njQVLMV,Tiffin,No,200
+10,Tasty Treats,Uppal,6,Mutton Dum Biryani,320,580,https://postimg.cc/kVsC1fWr,Biryani,Yes,420
+10,Tasty Treats,Uppal,33,Paneer Tikka Pizza,220,400,https://ibb.co/9kJwmqpd,Pizza,No,280
+10,Tasty Treats,Uppal,15,Chicken Tandoori,280,500,https://ibb.co/YFjdWSrW,Starter,Yes,300
+10,Tasty Treats,Uppal,8,Mutton Keema Biryani,330,600,https://postimg.cc/dDzb9zg3,Biryani,Yes,400
+10,Tasty Treats,Uppal,3,Chicken Boneless Biryani,270,480,https://postimg.cc/2bdZKp2N,Biryani,Yes,380
+10,Tasty Treats,Uppal,34,Chicken Pizza,240,430,https://ibb.co/VWgpKPDW,Pizza,Yes,300
+10,Tasty Treats,Uppal,18,Mutton Chops Fry,320,580,https://ibb.co/LGWpf0S,Starter,Yes,280
+10,Tasty Treats,Uppal,4,Chicken 65 Biryani,260,470,https://postimg.cc/S2ZysDK2,Biryani,Yes,400
+10,Tasty Treats,Uppal,2,Chicken Fry Piece Biryani,260,470,https://postimg.cc/sM15DND8,Biryani,Yes,420
+10,Tasty Treats,Uppal,21,Chilli Paneer,190,340,https://ibb.co/NgGn7PJH,Starter,No,220
+10,Tasty Treats,Uppal,25,Idli,60,110,https://ibb.co/v66pfv7Z,Tiffin,No,150
+10,Tasty Treats,Uppal,1,Hyderabadi Chicken Dum Biryani,250,450,https://postimg.cc/64KkLZ1h,Biryani,Yes,400
+10,Tasty Treats,Uppal,27,Pongal,90,160,https://ibb.co/5XcF6wpz,Tiffin,No,300
+10,Tasty Treats,Uppal,32,Margherita Pizza,180,320,https://ibb.co/ns0cncR5,Pizza,No,250
+10,Tasty Treats,Uppal,31,Keema Dosa,160,290,https://ibb.co/JWHMvKjS,Tiffin,Yes,320
+10,Tasty Treats,Uppal,14,Chicken Lollipop,180,320,https://ibb.co/8nPKk11f,Starter,Yes,220
+10,Tasty Treats,Uppal,40,Milkshake,150,260,https://ibb.co/d4trFyzr,Beverage,No,300
+11,Pizza & Biryani Junction,Nagole,16,Mutton Fry,300,550,https://ibb.co/XZmBznxB,Starter,Yes,250
+11,Pizza & Biryani Junction,Nagole,3,Chicken Boneless Biryani,270,480,https://postimg.cc/2bdZKp2N,Biryani,Yes,380
+11,Pizza & Biryani Junction,Nagole,13,Chilli Chicken,190,340,https://ibb.co/xVM5TD3,Starter,Yes,200
+11,Pizza & Biryani Junction,Nagole,33,Paneer Tikka Pizza,220,400,https://ibb.co/9kJwmqpd,Pizza,No,280
+11,Pizza & Biryani Junction,Nagole,2,Chicken Fry Piece Biryani,260,470,https://postimg.cc/sM15DND8,Biryani,Yes,420
+11,Pizza & Biryani Junction,Nagole,29,Egg Dosa,120,220,https://ibb.co/9mW2C2x4,Tiffin,Yes,250
+11,Pizza & Biryani Junction,Nagole,32,Margherita Pizza,180,320,https://ibb.co/ns0cncR5,Pizza,No,250
+11,Pizza & Biryani Junction,Nagole,26,Masala Dosa,100,180,https://ibb.co/gLWrJMn9,Tiffin,No,250
+11,Pizza & Biryani Junction,Nagole,5,Chicken Tikka Biryani,270,480,https://postimg.cc/KR3ZG7hL,Biryani,Yes,390
+11,Pizza & Biryani Junction,Nagole,15,Chicken Tandoori,280,500,https://ibb.co/YFjdWSrW,Starter,Yes,300
+11,Pizza & Biryani Junction,Nagole,9,Paneer Biryani,220,400,https://postimg.cc/hQx3wtNJ,Biryani,No,380
+11,Pizza & Biryani Junction,Nagole,14,Chicken Lollipop,180,320,https://ibb.co/8nPKk11f,Starter,Yes,220
+11,Pizza & Biryani Junction,Nagole,31,Keema Dosa,160,290,https://ibb.co/JWHMvKjS,Tiffin,Yes,320
+11,Pizza & Biryani Junction,Nagole,34,Chicken Pizza,240,430,https://ibb.co/VWgpKPDW,Pizza,Yes,300
+11,Pizza & Biryani Junction,Nagole,35,BBQ Chicken Pizza,260,470,https://ibb.co/VWgpKPDW,Pizza,Yes,320
+11,Pizza & Biryani Junction,Nagole,1,Hyderabadi Chicken Dum Biryani,250,450,https://postimg.cc/64KkLZ1h,Biryani,Yes,400
+11,Pizza & Biryani Junction,Nagole,17,Mutton Seekh Kebab,280,500,https://ibb.co/pBTJPypp,Starter,Yes,230
+11,Pizza & Biryani Junction,Nagole,25,Idli,60,110,https://ibb.co/v66pfv7Z,Tiffin,No,150
+11,Pizza & Biryani Junction,Nagole,18,Mutton Chops Fry,320,580,https://ibb.co/LGWpf0S,Starter,Yes,280
+11,Pizza & Biryani Junction,Nagole,21,Chilli Paneer,190,340,https://ibb.co/NgGn7PJH,Starter,No,220
+11,Pizza & Biryani Junction,Nagole,11,Chicken 65,180,320,https://postimg.cc/PPj6JhBB,Starter,Yes,200
+11,Pizza & Biryani Junction,Nagole,27,Pongal,90,160,https://ibb.co/5XcF6wpz,Tiffin,No,300
+11,Pizza & Biryani Junction,Nagole,20,Paneer Tikka,210,380,https://ibb.co/0y9G1sy4,Starter,No,250
+12,Fusion Feast,LB Nagar,1,Hyderabadi Chicken Dum Biryani,250,450,https://postimg.cc/64KkLZ1h,Biryani,Yes,400
+12,Fusion Feast,LB Nagar,2,Chicken Fry Piece Biryani,260,470,https://postimg.cc/sM15DND8,Biryani,Yes,420
+12,Fusion Feast,LB Nagar,3,Chicken Boneless Biryani,270,480,https://postimg.cc/2bdZKp2N,Biryani,Yes,380
+12,Fusion Feast,LB Nagar,4,Chicken 65 Biryani,260,470,https://postimg.cc/S2ZysDK2,Biryani,Yes,400
+12,Fusion Feast,LB Nagar,5,Chicken Tikka Biryani,270,480,https://postimg.cc/KR3ZG7hL,Biryani,Yes,390
+12,Fusion Feast,LB Nagar,6,Mutton Dum Biryani,320,580,https://postimg.cc/kVsC1fWr,Biryani,Yes,420
+12,Fusion Feast,LB Nagar,7,Mutton Fry Piece Biryani,330,600,https://postimg.cc/4YbRyBLs,Biryani,Yes,430
+12,Fusion Feast,LB Nagar,8,Mutton Keema Biryani,330,600,https://postimg.cc/dDzb9zg3,Biryani,Yes,400
+12,Fusion Feast,LB Nagar,9,Paneer Biryani,220,400,https://postimg.cc/hQx3wtNJ,Biryani,No,380
+12,Fusion Feast,LB Nagar,10,Prawns Biryani,340,620,https://postimg.cc/FfRCvZw8,Biryani,Yes,380
+12,Fusion Feast,LB Nagar,32,Margherita Pizza,180,320,https://ibb.co/ns0cncR5,Pizza,No,250
+12,Fusion Feast,LB Nagar,33,Paneer Tikka Pizza,220,400,https://ibb.co/9kJwmqpd,Pizza,No,280
+12,Fusion Feast,LB Nagar,34,Chicken Pizza,240,430,https://ibb.co/VWgpKPDW,Pizza,Yes,300
+12,Fusion Feast,LB Nagar,35,BBQ Chicken Pizza,260,470,https://ibb.co/VWgpKPDW,Pizza,Yes,320
+12,Fusion Feast,LB Nagar,36,Gulab Jamun,90,160,https://ibb.co/0VKDwgKN,Dessert,No,150
+12,Fusion Feast,LB Nagar,37,Double Ka Meetha,120,220,https://ibb.co/ksmLSbRq,Dessert,No,180
+12,Fusion Feast,LB Nagar,38,Qubani Ka Meetha,130,240,https://ibb.co/60jcbHYb,Dessert,No,200
+12,Fusion Feast,LB Nagar,26,Masala Dosa,100,180,https://ibb.co/gLWrJMn9,Tiffin,No,250
+12,Fusion Feast,LB Nagar,29,Egg Dosa,120,220,https://ibb.co/9mW2C2x4,Tiffin,Yes,250
+12,Fusion Feast,LB Nagar,30,Chicken Dosa,150,270,https://ibb.co/Y4YZ6QWq,Tiffin,Yes,300
+12,Fusion Feast,LB Nagar,31,Keema Dosa,160,290,https://ibb.co/JWHMvKjS,Tiffin,Yes,320
+12,Fusion Feast,LB Nagar,12,Chicken Majestic,200,360,https://postimg.cc/crhcJ376,Starter,Yes,220
+12,Fusion Feast,LB Nagar,40,Milkshake,150,260,https://ibb.co/d4trFyzr,Beverage,No,300
+12,Fusion Feast,LB Nagar,27,Pongal,90,160,https://ibb.co/5XcF6wpz,Tiffin,No,300
+12,Fusion Feast,LB Nagar,16,Mutton Fry,300,550,https://ibb.co/XZmBznxB,Starter,Yes,250
+13,Andhra Spice Villa,Uppal,26,Masala Dosa,100,180,https://ibb.co/gLWrJMn9,Tiffin,No,250
+13,Andhra Spice Villa,Uppal,10,Prawns Biryani,340,620,https://postimg.cc/FfRCvZw8,Biryani,Yes,380
+13,Andhra Spice Villa,Uppal,27,Pongal,90,160,https://ibb.co/5XcF6wpz,Tiffin,No,300
+13,Andhra Spice Villa,Uppal,30,Chicken Dosa,150,270,https://ibb.co/Y4YZ6QWq,Tiffin,Yes,300
+13,Andhra Spice Villa,Uppal,17,Mutton Seekh Kebab,280,500,https://ibb.co/pBTJPypp,Starter,Yes,230
+13,Andhra Spice Villa,Uppal,13,Chilli Chicken,190,340,https://ibb.co/xVM5TD3,Starter,Yes,200
+13,Andhra Spice Villa,Uppal,15,Chicken Tandoori,280,500,https://ibb.co/YFjdWSrW,Starter,Yes,300
+13,Andhra Spice Villa,Uppal,1,Hyderabadi Chicken Dum Biryani,250,450,https://postimg.cc/64KkLZ1h,Biryani,Yes,400
+13,Andhra Spice Villa,Uppal,6,Mutton Dum Biryani,320,580,https://postimg.cc/kVsC1fWr,Biryani,Yes,420
+13,Andhra Spice Villa,Uppal,28,Pesarattu,110,200,https://ibb.co/4njQVLMV,Tiffin,No,200
+13,Andhra Spice Villa,Uppal,12,Chicken Majestic,200,360,https://postimg.cc/crhcJ376,Starter,Yes,220
+13,Andhra Spice Villa,Uppal,3,Chicken Boneless Biryani,270,480,https://postimg.cc/2bdZKp2N,Biryani,Yes,380
+13,Andhra Spice Villa,Uppal,8,Mutton Keema Biryani,330,600,https://postimg.cc/dDzb9zg3,Biryani,Yes,400
+13,Andhra Spice Villa,Uppal,25,Idli,60,110,https://ibb.co/v66pfv7Z,Tiffin,No,150
+13,Andhra Spice Villa,Uppal,7,Mutton Fry Piece Biryani,330,600,https://postimg.cc/4YbRyBLs,Biryani,Yes,430
+13,Andhra Spice Villa,Uppal,24,Prawns 65,300,550,https://ibb.co/bRzncVv6,Starter,Yes,200
+13,Andhra Spice Villa,Uppal,31,Keema Dosa,160,290,https://ibb.co/JWHMvKjS,Tiffin,Yes,320
+13,Andhra Spice Villa,Uppal,2,Chicken Fry Piece Biryani,260,470,https://postimg.cc/sM15DND8,Biryani,Yes,420
+13,Andhra Spice Villa,Uppal,16,Mutton Fry,300,550,https://ibb.co/XZmBznxB,Starter,Yes,250
+13,Andhra Spice Villa,Uppal,14,Chicken Lollipop,180,320,https://ibb.co/8nPKk11f,Starter,Yes,220
+13,Andhra Spice Villa,Uppal,4,Chicken 65 Biryani,260,470,https://postimg.cc/S2ZysDK2,Biryani,Yes,400
+13,Andhra Spice Villa,Uppal,5,Chicken Tikka Biryani,270,480,https://postimg.cc/KR3ZG7hL,Biryani,Yes,390
+13,Andhra Spice Villa,Uppal,9,Paneer Biryani,220,400,https://postimg.cc/hQx3wtNJ,Biryani,No,380
+13,Andhra Spice Villa,Uppal,18,Mutton Chops Fry,320,580,https://ibb.co/LGWpf0S,Starter,Yes,280
+14,Delight Dine,Nagole,14,Chicken Lollipop,180,320,https://ibb.co/8nPKk11f,Starter,Yes,220
+14,Delight Dine,Nagole,5,Chicken Tikka Biryani,270,480,https://postimg.cc/KR3ZG7hL,Biryani,Yes,390
+14,Delight Dine,Nagole,33,Paneer Tikka Pizza,220,400,https://ibb.co/9kJwmqpd,Pizza,No,280
+14,Delight Dine,Nagole,30,Chicken Dosa,150,270,https://ibb.co/Y4YZ6QWq,Tiffin,Yes,300
+14,Delight Dine,Nagole,11,Chicken 65,180,320,https://postimg.cc/PPj6JhBB,Starter,Yes,200
+14,Delight Dine,Nagole,16,Mutton Fry,300,550,https://ibb.co/XZmBznxB,Starter,Yes,250
+14,Delight Dine,Nagole,12,Chicken Majestic,200,360,https://postimg.cc/crhcJ376,Starter,Yes,220
+14,Delight Dine,Nagole,3,Chicken Boneless Biryani,270,480,https://postimg.cc/2bdZKp2N,Biryani,Yes,380
+14,Delight Dine,Nagole,1,Hyderabadi Chicken Dum Biryani,250,450,https://postimg.cc/64KkLZ1h,Biryani,Yes,400
+14,Delight Dine,Nagole,36,Gulab Jamun,90,160,https://ibb.co/0VKDwgKN,Dessert,No,150
+14,Delight Dine,Nagole,4,Chicken 65 Biryani,260,470,https://postimg.cc/S2ZysDK2,Biryani,Yes,400
+14,Delight Dine,Nagole,21,Chilli Paneer,190,340,https://ibb.co/NgGn7PJH,Starter,No,220
+14,Delight Dine,Nagole,9,Paneer Biryani,220,400,https://postimg.cc/hQx3wtNJ,Biryani,No,380
+14,Delight Dine,Nagole,18,Mutton Chops Fry,320,580,https://ibb.co/LGWpf0S,Starter,Yes,280
+14,Delight Dine,Nagole,19,Paneer Butter Masala,220,400,https://ibb.co/0RpwJ4tP,Curry,No,300
+14,Delight Dine,Nagole,37,Double Ka Meetha,120,220,https://ibb.co/ksmLSbRq,Dessert,No,180
+14,Delight Dine,Nagole,17,Mutton Seekh Kebab,280,500,https://ibb.co/pBTJPypp,Starter,Yes,230
+14,Delight Dine,Nagole,6,Mutton Dum Biryani,320,580,https://postimg.cc/kVsC1fWr,Biryani,Yes,420
+14,Delight Dine,Nagole,2,Chicken Fry Piece Biryani,260,470,https://postimg.cc/sM15DND8,Biryani,Yes,420
+14,Delight Dine,Nagole,15,Chicken Tandoori,280,500,https://ibb.co/YFjdWSrW,Starter,Yes,300
+14,Delight Dine,Nagole,35,BBQ Chicken Pizza,260,470,https://ibb.co/VWgpKPDW,Pizza,Yes,320
+14,Delight Dine,Nagole,7,Mutton Fry Piece Biryani,330,600,https://postimg.cc/4YbRyBLs,Biryani,Yes,430
+15,Star Biryani Point,LB Nagar,1,Hyderabadi Chicken Dum Biryani,250,450,https://postimg.cc/64KkLZ1h,Biryani,Yes,400
+15,Star Biryani Point,LB Nagar,2,Chicken Fry Piece Biryani,260,470,https://postimg.cc/sM15DND8,Biryani,Yes,420
+15,Star Biryani Point,LB Nagar,3,Chicken Boneless Biryani,270,480,https://postimg.cc/2bdZKp2N,Biryani,Yes,380
+15,Star Biryani Point,LB Nagar,4,Chicken 65 Biryani,260,470,https://postimg.cc/S2ZysDK2,Biryani,Yes,400
+15,Star Biryani Point,LB Nagar,5,Chicken Tikka Biryani,270,480,https://postimg.cc/KR3ZG7hL,Biryani,Yes,390
+15,Star Biryani Point,LB Nagar,6,Mutton Dum Biryani,320,580,https://postimg.cc/kVsC1fWr,Biryani,Yes,420
+15,Star Biryani Point,LB Nagar,7,Mutton Fry Piece Biryani,330,600,https://postimg.cc/4YbRyBLs,Biryani,Yes,430
+15,Star Biryani Point,LB Nagar,8,Mutton Keema Biryani,330,600,https://postimg.cc/dDzb9zg3,Biryani,Yes,400
+15,Star Biryani Point,LB Nagar,9,Paneer Biryani,220,400,https://postimg.cc/hQx3wtNJ,Biryani,No,380
+15,Star Biryani Point,LB Nagar,10,Prawns Biryani,340,620,https://postimg.cc/FfRCvZw8,Biryani,Yes,380
+15,Star Biryani Point,LB Nagar,17,Mutton Seekh Kebab,280,500,https://ibb.co/pBTJPypp,Starter,Yes,230
+15,Star Biryani Point,LB Nagar,36,Gulab Jamun,90,160,https://ibb.co/0VKDwgKN,Dessert,No,150
+15,Star Biryani Point,LB Nagar,37,Double Ka Meetha,120,220,https://ibb.co/ksmLSbRq,Dessert,No,180
+15,Star Biryani Point,LB Nagar,38,Qubani Ka Meetha,130,240,https://ibb.co/60jcbHYb,Dessert,No,200
+15,Star Biryani Point,LB Nagar,16,Mutton Fry,300,550,https://ibb.co/XZmBznxB,Starter,Yes,250
+15,Star Biryani Point,LB Nagar,26,Masala Dosa,100,180,https://ibb.co/gLWrJMn9,Tiffin,No,250
+15,Star Biryani Point,LB Nagar,29,Egg Dosa,120,220,https://ibb.co/9mW2C2x4,Tiffin,Yes,250
+15,Star Biryani Point,LB Nagar,34,Chicken Pizza,240,430,https://ibb.co/VWgpKPDW,Pizza,Yes,300
+15,Star Biryani Point,LB Nagar,21,Chilli Paneer,190,340,https://ibb.co/NgGn7PJH,Starter,No,220
+15,Star Biryani Point,LB Nagar,31,Keema Dosa,160,290,https://ibb.co/JWHMvKjS,Tiffin,Yes,320
+15,Star Biryani Point,LB Nagar,28,Pesarattu,110,200,https://ibb.co/4njQVLMV,Tiffin,No,200
+15,Star Biryani Point,LB Nagar,11,Chicken 65,180,320,https://postimg.cc/PPj6JhBB,Starter,Yes,200
+15,Star Biryani Point,LB Nagar,35,BBQ Chicken Pizza,260,470,https://ibb.co/VWgpKPDW,Pizza,Yes,320
+15,Star Biryani Point,LB Nagar,33,Paneer Tikka Pizza,220,400,https://ibb.co/9kJwmqpd,Pizza,No,280
+15,Star Biryani Point,LB Nagar,14,Chicken Lollipop,180,320,https://ibb.co/8nPKk11f,Starter,Yes,220
+15,Star Biryani Point,LB Nagar,39,Lassi,80,140,https://ibb.co/BkBTr3v,Beverage,No,250
+16,Green Leaf Kitchen,Uppal,9,Paneer Biryani,220,400,https://postimg.cc/hQx3wtNJ,Biryani,No,380
+16,Green Leaf Kitchen,Uppal,19,Paneer Butter Masala,220,400,https://ibb.co/0RpwJ4tP,Curry,No,300
+16,Green Leaf Kitchen,Uppal,20,Paneer Tikka,210,380,https://ibb.co/0y9G1sy4,Starter,No,250
+16,Green Leaf Kitchen,Uppal,21,Chilli Paneer,190,340,https://ibb.co/NgGn7PJH,Starter,No,220
+16,Green Leaf Kitchen,Uppal,25,Idli,60,110,https://ibb.co/v66pfv7Z,Tiffin,No,150
+16,Green Leaf Kitchen,Uppal,26,Masala Dosa,100,180,https://ibb.co/gLWrJMn9,Tiffin,No,250
+16,Green Leaf Kitchen,Uppal,27,Pongal,90,160,https://ibb.co/5XcF6wpz,Tiffin,No,300
+16,Green Leaf Kitchen,Uppal,28,Pesarattu,110,200,https://ibb.co/4njQVLMV,Tiffin,No,200
+16,Green Leaf Kitchen,Uppal,32,Margherita Pizza,180,320,https://ibb.co/ns0cncR5,Pizza,No,250
+16,Green Leaf Kitchen,Uppal,33,Paneer Tikka Pizza,220,400,https://ibb.co/9kJwmqpd,Pizza,No,280
+16,Green Leaf Kitchen,Uppal,36,Gulab Jamun,90,160,https://ibb.co/0VKDwgKN,Dessert,No,150
+16,Green Leaf Kitchen,Uppal,37,Double Ka Meetha,120,220,https://ibb.co/ksmLSbRq,Dessert,No,180
+16,Green Leaf Kitchen,Uppal,38,Qubani Ka Meetha,130,240,https://ibb.co/60jcbHYb,Dessert,No,200
+16,Green Leaf Kitchen,Uppal,39,Lassi,80,140,https://ibb.co/BkBTr3v,Beverage,No,250
+16,Green Leaf Kitchen,Uppal,40,Milkshake,150,260,https://ibb.co/d4trFyzr,Beverage,No,300
+16,Green Leaf Kitchen,Uppal,29,Egg Dosa,120,220,https://ibb.co/9mW2C2x4,Tiffin,Yes,250
+16,Green Leaf Kitchen,Uppal,30,Chicken Dosa,150,270,https://ibb.co/Y4YZ6QWq,Tiffin,Yes,300
+16,Green Leaf Kitchen,Uppal,31,Keema Dosa,160,290,https://ibb.co/JWHMvKjS,Tiffin,Yes,320
+16,Green Leaf Kitchen,Uppal,5,Chicken Tikka Biryani,270,480,https://postimg.cc/KR3ZG7hL,Biryani,Yes,390
+16,Green Leaf Kitchen,Uppal,10,Prawns Biryani,340,620,https://postimg.cc/FfRCvZw8,Biryani,Yes,380
+16,Green Leaf Kitchen,Uppal,4,Chicken 65 Biryani,260,470,https://postimg.cc/S2ZysDK2,Biryani,Yes,400
+17,Mughal Darbar,Nagole,1,Hyderabadi Chicken Dum Biryani,250,450,https://postimg.cc/64KkLZ1h,Biryani,Yes,400
+17,Mughal Darbar,Nagole,2,Chicken Fry Piece Biryani,260,470,https://postimg.cc/sM15DND8,Biryani,Yes,420
+17,Mughal Darbar,Nagole,3,Chicken Boneless Biryani,270,480,https://postimg.cc/2bdZKp2N,Biryani,Yes,380
+17,Mughal Darbar,Nagole,4,Chicken 65 Biryani,260,470,https://postimg.cc/S2ZysDK2,Biryani,Yes,400
+17,Mughal Darbar,Nagole,5,Chicken Tikka Biryani,270,480,https://postimg.cc/KR3ZG7hL,Biryani,Yes,390
+17,Mughal Darbar,Nagole,6,Mutton Dum Biryani,320,580,https://postimg.cc/kVsC1fWr,Biryani,Yes,420
+17,Mughal Darbar,Nagole,7,Mutton Fry Piece Biryani,330,600,https://postimg.cc/4YbRyBLs,Biryani,Yes,430
+17,Mughal Darbar,Nagole,8,Mutton Keema Biryani,330,600,https://postimg.cc/dDzb9zg3,Biryani,Yes,400
+17,Mughal Darbar,Nagole,11,Chicken 65,180,320,https://postimg.cc/PPj6JhBB,Starter,Yes,200
+17,Mughal Darbar,Nagole,12,Chicken Majestic,200,360,https://postimg.cc/crhcJ376,Starter,Yes,220
+17,Mughal Darbar,Nagole,13,Chilli Chicken,190,340,https://ibb.co/xVM5TD3,Starter,Yes,200
+17,Mughal Darbar,Nagole,14,Chicken Lollipop,180,320,https://ibb.co/8nPKk11f,Starter,Yes,220
+17,Mughal Darbar,Nagole,15,Chicken Tandoori,280,500,https://ibb.co/YFjdWSrW,Starter,Yes,300
+17,Mughal Darbar,Nagole,16,Mutton Fry,300,550,https://ibb.co/XZmBznxB,Starter,Yes,250
+17,Mughal Darbar,Nagole,17,Mutton Seekh Kebab,280,500,https://ibb.co/pBTJPypp,Starter,Yes,230
+17,Mughal Darbar,Nagole,18,Mutton Chops Fry,320,580,https://ibb.co/LGWpf0S,Starter,Yes,280
+17,Mughal Darbar,Nagole,30,Chicken Dosa,150,270,https://ibb.co/Y4YZ6QWq,Tiffin,Yes,300
+17,Mughal Darbar,Nagole,34,Chicken Pizza,240,430,https://ibb.co/VWgpKPDW,Pizza,Yes,300
+17,Mughal Darbar,Nagole,35,BBQ Chicken Pizza,260,470,https://ibb.co/VWgpKPDW,Pizza,Yes,320
+17,Mughal Darbar,Nagole,36,Gulab Jamun,90,160,https://ibb.co/0VKDwgKN,Dessert,No,150
+17,Mughal Darbar,Nagole,37,Double Ka Meetha,120,220,https://ibb.co/ksmLSbRq,Dessert,No,180
+17,Mughal Darbar,Nagole,38,Qubani Ka Meetha,130,240,https://ibb.co/60jcbHYb,Dessert,No,200
+17,Mughal Darbar,Nagole,20,Paneer Tikka,210,380,https://ibb.co/0y9G1sy4,Starter,No,250
+17,Mughal Darbar,Nagole,21,Chilli Paneer,190,340,https://ibb.co/NgGn7PJH,Starter,No,220
+18,Express Eats,LB Nagar,25,Idli,60,110,https://ibb.co/v66pfv7Z,Tiffin,No,150
+18,Express Eats,LB Nagar,26,Masala Dosa,100,180,https://ibb.co/gLWrJMn9,Tiffin,No,250
+18,Express Eats,LB Nagar,36,Gulab Jamun,90,160,https://ibb.co/0VKDwgKN,Dessert,No,150
+18,Express Eats,LB Nagar,22,Prawns Fry,300,550,https://ibb.co/bGb1tSS,Main Course,Yes,200
+18,Express Eats,LB Nagar,27,Pongal,90,160,https://ibb.co/5XcF6wpz,Tiffin,No,300
+18,Express Eats,LB Nagar,37,Double Ka Meetha,120,220,https://ibb.co/ksmLSbRq,Dessert,No,180
+18,Express Eats,LB Nagar,40,Milkshake,150,260,https://ibb.co/d4trFyzr,Beverage,No,300
+18,Express Eats,LB Nagar,33,Paneer Tikka Pizza,220,400,https://ibb.co/9kJwmqpd,Pizza,No,280
+18,Express Eats,LB Nagar,32,Margherita Pizza,180,320,https://ibb.co/ns0cncR5,Pizza,No,250
+18,Express Eats,LB Nagar,20,Paneer Tikka,210,380,https://ibb.co/0y9G1sy4,Starter,No,250
+18,Express Eats,LB Nagar,30,Chicken Dosa,150,270,https://ibb.co/Y4YZ6QWq,Tiffin,Yes,300
+18,Express Eats,LB Nagar,11,Chicken 65,180,320,https://postimg.cc/PPj6JhBB,Starter,Yes,200
+18,Express Eats,LB Nagar,12,Chicken Majestic,200,360,https://postimg.cc/crhcJ376,Starter,Yes,220
+18,Express Eats,LB Nagar,38,Qubani Ka Meetha,130,240,https://ibb.co/60jcbHYb,Dessert,No,200
+18,Express Eats,LB Nagar,35,BBQ Chicken Pizza,260,470,https://ibb.co/VWgpKPDW,Pizza,Yes,320
+18,Express Eats,LB Nagar,31,Keema Dosa,160,290,https://ibb.co/JWHMvKjS,Tiffin,Yes,320
+18,Express Eats,LB Nagar,29,Egg Dosa,120,220,https://ibb.co/9mW2C2x4,Tiffin,Yes,250
+18,Express Eats,LB Nagar,24,Prawns 65,300,550,https://ibb.co/bRzncVv6,Starter,Yes,200
+18,Express Eats,LB Nagar,13,Chilli Chicken,190,340,https://ibb.co/xVM5TD3,Starter,Yes,200
+18,Express Eats,LB Nagar,28,Pesarattu,110,200,https://ibb.co/4njQVLMV,Tiffin,No,200
+19,Spice Bowl,Uppal,17,Mutton Seekh Kebab,280,500,https://ibb.co/pBTJPypp,Starter,Yes,230
+19,Spice Bowl,Uppal,11,Chicken 65,180,320,https://postimg.cc/PPj6JhBB,Starter,Yes,200
+19,Spice Bowl,Uppal,29,Egg Dosa,120,220,https://ibb.co/9mW2C2x4,Tiffin,Yes,250
+19,Spice Bowl,Uppal,36,Gulab Jamun,90,160,https://ibb.co/0VKDwgKN,Dessert,No,150
+19,Spice Bowl,Uppal,28,Pesarattu,110,200,https://ibb.co/4njQVLMV,Tiffin,No,200
+19,Spice Bowl,Uppal,1,Hyderabadi Chicken Dum Biryani,250,450,https://postimg.cc/64KkLZ1h,Biryani,Yes,400
+19,Spice Bowl,Uppal,8,Mutton Keema Biryani,330,600,https://postimg.cc/dDzb9zg3,Biryani,Yes,400
+19,Spice Bowl,Uppal,5,Chicken Tikka Biryani,270,480,https://postimg.cc/KR3ZG7hL,Biryani,Yes,390
+19,Spice Bowl,Uppal,10,Prawns Biryani,340,620,https://postimg.cc/FfRCvZw8,Biryani,Yes,380
+19,Spice Bowl,Uppal,18,Mutton Chops Fry,320,580,https://ibb.co/LGWpf0S,Starter,Yes,280
+19,Spice Bowl,Uppal,2,Chicken Fry Piece Biryani,260,470,https://postimg.cc/sM15DND8,Biryani,Yes,420
+19,Spice Bowl,Uppal,27,Pongal,90,160,https://ibb.co/5XcF6wpz,Tiffin,No,300
+19,Spice Bowl,Uppal,12,Chicken Majestic,200,360,https://postimg.cc/crhcJ376,Starter,Yes,220
+19,Spice Bowl,Uppal,19,Paneer Butter Masala,220,400,https://ibb.co/0RpwJ4tP,Curry,No,300
+19,Spice Bowl,Uppal,31,Keema Dosa,160,290,https://ibb.co/JWHMvKjS,Tiffin,Yes,320
+19,Spice Bowl,Uppal,33,Paneer Tikka Pizza,220,400,https://ibb.co/9kJwmqpd,Pizza,No,280
+19,Spice Bowl,Uppal,14,Chicken Lollipop,180,320,https://ibb.co/8nPKk11f,Starter,Yes,220
+19,Spice Bowl,Uppal,25,Idli,60,110,https://ibb.co/v66pfv7Z,Tiffin,No,150
+19,Spice Bowl,Uppal,30,Chicken Dosa,150,270,https://ibb.co/Y4YZ6QWq,Tiffin,Yes,300
+19,Spice Bowl,Uppal,32,Margherita Pizza,180,320,https://ibb.co/ns0cncR5,Pizza,No,250
+19,Spice Bowl,Uppal,37,Double Ka Meetha,120,220,https://ibb.co/ksmLSbRq,Dessert,No,180
+19,Spice Bowl,Uppal,22,Prawns Fry,300,550,https://ibb.co/bGb1tSS,Main Course,Yes,200
+19,Spice Bowl,Uppal,20,Paneer Tikka,210,380,https://ibb.co/0y9G1sy4,Starter,No,250
+20,Classic Hyderabad Bites,Nagole,7,Mutton Fry Piece Biryani,330,600,https://postimg.cc/4YbRyBLs,Biryani,Yes,430
+20,Classic Hyderabad Bites,Nagole,33,Paneer Tikka Pizza,220,400,https://ibb.co/9kJwmqpd,Pizza,No,280
+20,Classic Hyderabad Bites,Nagole,8,Mutton Keema Biryani,330,600,https://postimg.cc/dDzb9zg3,Biryani,Yes,400
+20,Classic Hyderabad Bites,Nagole,39,Lassi,80,140,https://ibb.co/BkBTr3v,Beverage,No,250
+20,Classic Hyderabad Bites,Nagole,4,Chicken 65 Biryani,260,470,https://postimg.cc/S2ZysDK2,Biryani,Yes,400
+20,Classic Hyderabad Bites,Nagole,26,Masala Dosa,100,180,https://ibb.co/gLWrJMn9,Tiffin,No,250
+20,Classic Hyderabad Bites,Nagole,36,Gulab Jamun,90,160,https://ibb.co/0VKDwgKN,Dessert,No,150
+20,Classic Hyderabad Bites,Nagole,28,Pesarattu,110,200,https://ibb.co/4njQVLMV,Tiffin,No,200
+20,Classic Hyderabad Bites,Nagole,5,Chicken Tikka Biryani,270,480,https://postimg.cc/KR3ZG7hL,Biryani,Yes,390
+20,Classic Hyderabad Bites,Nagole,35,BBQ Chicken Pizza,260,470,https://ibb.co/VWgpKPDW,Pizza,Yes,320
+20,Classic Hyderabad Bites,Nagole,6,Mutton Dum Biryani,320,580,https://postimg.cc/kVsC1fWr,Biryani,Yes,420
+20,Classic Hyderabad Bites,Nagole,27,Pongal,90,160,https://ibb.co/5XcF6wpz,Tiffin,No,300
+20,Classic Hyderabad Bites,Nagole,29,Egg Dosa,120,220,https://ibb.co/9mW2C2x4,Tiffin,Yes,250
+20,Classic Hyderabad Bites,Nagole,3,Chicken Boneless Biryani,270,480,https://postimg.cc/2bdZKp2N,Biryani,Yes,380
+20,Classic Hyderabad Bites,Nagole,40,Milkshake,150,260,https://ibb.co/d4trFyzr,Beverage,No,300
+20,Classic Hyderabad Bites,Nagole,1,Hyderabadi Chicken Dum Biryani,250,450,https://postimg.cc/64KkLZ1h,Biryani,Yes,400
+20,Classic Hyderabad Bites,Nagole,37,Double Ka Meetha,120,220,https://ibb.co/ksmLSbRq,Dessert,No,180
+20,Classic Hyderabad Bites,Nagole,30,Chicken Dosa,150,270,https://ibb.co/Y4YZ6QWq,Tiffin,Yes,300
+20,Classic Hyderabad Bites,Nagole,32,Margherita Pizza,180,320,https://ibb.co/ns0cncR5,Pizza,No,250
+20,Classic Hyderabad Bites,Nagole,31,Keema Dosa,160,290,https://ibb.co/JWHMvKjS,Tiffin,Yes,320
+20,Classic Hyderabad Bites,Nagole,9,Paneer Biryani,220,400,https://postimg.cc/hQx3wtNJ,Biryani,No,380
+20,Classic Hyderabad Bites,Nagole,2,Chicken Fry Piece Biryani,260,470,https://postimg.cc/sM15DND8,Biryani,Yes,420
+20,Classic Hyderabad Bites,Nagole,10,Prawns Biryani,340,620,https://postimg.cc/FfRCvZw8,Biryani,Yes,380
+20,Classic Hyderabad Bites,Nagole,25,Idli,60,110,https://ibb.co/v66pfv7Z,Tiffin,No,150
+20,Classic Hyderabad Bites,Nagole,34,Chicken Pizza,240,430,https://ibb.co/VWgpKPDW,Pizza,Yes,300

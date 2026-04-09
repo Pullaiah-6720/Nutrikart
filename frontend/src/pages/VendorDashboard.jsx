@@ -1,15 +1,50 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { supabase, VITE_API_BASE_URL } from '../services/api';
 
-export default function VendorDashboard() {
-    const [restaurant, setRestaurant] = useState(null);
-    const [loading, setLoading] = useState(true);
-    const [view, setView] = useState('options'); // 'options', 'add_restaurant', 'menu_management'
-    const [step, setStep] = useState(1);
+// ── Icons ─────────────────────────────────────────────────────────────────────
+const IconItems   = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="20" height="20"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>;
+const IconOrders  = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="20" height="20"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg>;
+const IconPlus    = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" width="17" height="17"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>;
+const IconRefresh = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="15" height="15"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></svg>;
+const IconCheck   = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" width="15" height="15"><polyline points="20 6 9 17 4 12"/></svg>;
+const IconX       = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" width="15" height="15"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>;
+const IconCook    = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" width="15" height="15"><path d="M12 2a5 5 0 1 0 5 5"/><path d="M3 20h18"/><path d="M5 20V10h14v10"/></svg>;
+const IconPackage = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="38" height="38"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>;
 
-    // Form States mapped strictly to requirements
+const STATUS_META = {
+    placed:     { bg: '#fffbeb', text: '#92400e', dot: '#f59e0b', label: 'New Order' },
+    confirmed:  { bg: '#eff6ff', text: '#1e40af', dot: '#3b82f6', label: 'Confirmed' },
+    preparing:  { bg: '#fff7ed', text: '#9a3412', dot: '#ea580c', label: 'Preparing' },
+    picked:     { bg: '#f0fdf4', text: '#14532d', dot: '#22c55e', label: 'Picked Up' },
+    delivered:  { bg: '#f0fdf4', text: '#14532d', dot: '#16a34a', label: 'Delivered' },
+};
+
+export default function VendorDashboard() {
+    const [restaurant, setRestaurant]       = useState(null);
+    const [loading, setLoading]             = useState(true);
+    const [activeTab, setActiveTab]         = useState('items');
+
+    // Items tab
+    const [foodItems, setFoodItems]         = useState([]);
+    const [itemsLoading, setItemsLoading]   = useState(false);
+    const [orderCounts, setOrderCounts]     = useState({}); // { [itemId]: count }
+    const [showAddForm, setShowAddForm]     = useState(false);
+    const [foodData, setFoodData]           = useState({ name: '', description: '', price: '', weight: '' });
+    const [addingFood, setAddingFood]       = useState(false);
+    const [togglingId, setTogglingId]       = useState(null);
+
+    // Orders tab
+    const [orders, setOrders]               = useState([]);
+    const [ordersLoading, setOrdersLoading] = useState(false);
+    const [actioningId, setActioningId]     = useState(null);
+    const [pendingCount, setPendingCount]   = useState(0);
+
+    // Registration
+    const [view, setView]   = useState('dashboard');
+    const [step, setStep]   = useState(1);
     const [formData, setFormData] = useState({
-        restaurant_name: '', restaurant_type: 'Restaurant', cuisine_type: '', description: '', opening_time: '', closing_time: '', prep_time: '',
+        restaurant_name: '', restaurant_type: 'Restaurant', cuisine_type: '', description: '',
+        opening_time: '', closing_time: '', prep_time: '',
         address: '', city: '', state: '', pincode: '', service_radius: '',
         owner_name: '', owner_phone: '', owner_email: '', owner_address: '',
         fssai_number: '', fssai_type: 'Basic', fssai_expiry: '', fssai_doc_url: '',
@@ -19,37 +54,44 @@ export default function VendorDashboard() {
         agreement_checked: false
     });
 
-    const [foodData, setFoodData] = useState({ name: '', description: '', price: '', weight: '' });
-    const [foodItems, setFoodItems] = useState([]);
-
     useEffect(() => {
-        document.body.style.background = 'linear-gradient(135deg, #ff922b 0%, #f76b1c 100%)';
-        document.body.style.backgroundAttachment = 'fixed';
+        document.body.style.background = '#0f0f0f';
         fetchMyRestaurant();
-        return () => {
-            document.body.style.background = '';
-            document.body.style.backgroundAttachment = '';
-        };
-        // eslint-disable-next-line react-hooks/exhaustive-deps
+        return () => { document.body.style.background = ''; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
+    // Auto-poll orders every 30s while on Orders tab
+    useEffect(() => {
+        if (!restaurant || restaurant.status !== 'approved') return;
+        if (activeTab !== 'orders') return;
+        const interval = setInterval(() => fetchOrders(restaurant.id), 30000);
+        return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [activeTab, restaurant]);
+
+    // ── Auth ──────────────────────────────────────────────────────────────────
     const getAuthToken = async () => {
-        const bypassedUser = localStorage.getItem('nutrikart_bypassed_user');
-        if (bypassedUser) return JSON.parse(bypassedUser).token;
+        const bypassed = localStorage.getItem('nutrikart_bypassed_user');
+        if (bypassed) return JSON.parse(bypassed).token;
         const { data } = await supabase.auth.getSession();
         return data.session?.access_token || '';
     };
 
+    // ── Fetchers ──────────────────────────────────────────────────────────────
     const fetchMyRestaurant = async () => {
         try {
             const token = await getAuthToken();
-            const res = await fetch(`${VITE_API_BASE_URL}/vendor/restaurants/my`, {
+            const res   = await fetch(`${VITE_API_BASE_URL}/vendor/restaurants/my`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             const data = await res.json();
             if (res.ok && data) {
                 setRestaurant(data);
-                if (data.status === 'approved') fetchFoodItems(data.id);
+                if (data.status === 'approved') {
+                    fetchFoodItems(data.id);
+                    fetchOrders(data.id);
+                }
             }
         } catch (err) {
             console.error(err);
@@ -59,371 +101,711 @@ export default function VendorDashboard() {
     };
 
     const fetchFoodItems = async (restaurantId) => {
+        setItemsLoading(true);
         try {
-            const { data, error } = await supabase.from('food_items').select('*').eq('restaurant_id', restaurantId);
-            if (!error && data) setFoodItems(data);
+            const { data, error } = await supabase
+                .from('food_items')
+                .select('*')
+                .eq('restaurant_id', restaurantId)
+                .order('created_at', { ascending: false });
+            if (!error && data) {
+                setFoodItems(data);
+                fetchOrderCounts(data);
+            }
         } catch (err) {
             console.error(err);
+        } finally {
+            setItemsLoading(false);
         }
     };
 
-    const handleNext = (e) => {
-        e.preventDefault();
-        setStep(prev => prev + 1);
-    }
-    const handlePrev = () => setStep(prev => prev - 1);
-
-    const handleRestaurantSubmit = async (e) => {
-        e.preventDefault();
+    const fetchOrderCounts = async (items) => {
+        if (!items || items.length === 0) return;
         try {
             const token = await getAuthToken();
-
-            // Only send fields that exist in the Supabase restaurants table
-            // This prevents PGRST204 "column not found" errors from unrecognised keys
-            const {
-                restaurant_name,
-                cuisine_type,
-                address,
-                city,
-                state,
-                pincode,
-                fssai_number,
-                opening_time,
-                closing_time,
-                owner_name,
-                owner_phone,
-                owner_email,
-                fssai_doc_url,
-                trade_doc_url,
-                restaurant_cover
-            } = formData;
-
-            const safePayload = {
-                restaurant_name,
-                cuisine_type,
-                address,
-                city,
-                state,
-                pincode,
-                fssai_number,
-                opening_time,
-                closing_time,
-                owner_name,
-                owner_phone,
-                owner_email,
-                fssai_doc_url,
-                trade_doc_url,
-                restaurant_cover
-            };
-
-            const res = await fetch(`${VITE_API_BASE_URL}/vendor/restaurants`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json',
-                    'Authorization': `Bearer ${token}`
-                },
-                body: JSON.stringify(safePayload)
-            });
-            const data = await res.json();
-            if (!res.ok) throw new Error(data.error || 'Failed to submit');
-
-            alert('Your restaurant application has been submitted for review. The admin will verify your details.');
-            await fetchMyRestaurant();
-            setView('dashboard'); // Redirect to dashboard tracking section
+            const counts = {};
+            await Promise.all(items.map(async (item) => {
+                const res = await fetch(`${VITE_API_BASE_URL}/food/${item.id}/order-count`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                if (res.ok) {
+                    const d = await res.json();
+                    counts[item.id] = d.order_count || 0;
+                }
+            }));
+            setOrderCounts(counts);
         } catch (err) {
-            alert(err.message);
+            console.error('Order count fetch error:', err);
         }
     };
 
+    const fetchOrders = useCallback(async (restaurantId) => {
+        setOrdersLoading(true);
+        try {
+            const token = await getAuthToken();
+            const res = await fetch(`${VITE_API_BASE_URL}/orders/restaurant/${restaurantId}`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (res.ok) {
+                const data = await res.json();
+                setOrders(data || []);
+                setPendingCount((data || []).filter(o => o.status === 'placed').length);
+            }
+        } catch (err) {
+            console.error(err);
+        } finally {
+            setOrdersLoading(false);
+        }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    // ── Toggle availability ───────────────────────────────────────────────────
+    const handleToggleAvailability = async (item) => {
+        setTogglingId(item.id);
+        try {
+            const token = await getAuthToken();
+            const newVal = !(item.is_available ?? true);
+            const res = await fetch(`${VITE_API_BASE_URL}/food/${item.id}/availability`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify({ is_available: newVal })
+            });
+            if (res.ok) {
+                setFoodItems(prev => prev.map(fi => fi.id === item.id ? { ...fi, is_available: newVal } : fi));
+            } else {
+                const d = await res.json();
+                alert(d.error || 'Failed to update availability');
+            }
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            setTogglingId(null);
+        }
+    };
+
+    // ── Order actions ─────────────────────────────────────────────────────────
+    const handleOrderAction = async (orderId, action) => {
+        setActioningId(orderId + action);
+        try {
+            const token = await getAuthToken();
+            const res = await fetch(`${VITE_API_BASE_URL}/orders/${orderId}/${action}`, {
+                method: 'PATCH',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || `Failed to ${action} order`);
+            // Update order in local state
+            if (action === 'reject') {
+                setOrders(prev => prev.filter(o => o.id !== orderId));
+                setPendingCount(prev => Math.max(0, prev - 1));
+            } else {
+                setOrders(prev => prev.map(o =>
+                    o.id === orderId ? { ...o, status: data.new_status } : o
+                ));
+                if (action === 'accept') setPendingCount(prev => Math.max(0, prev - 1));
+            }
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            setActioningId(null);
+        }
+    };
+
+    // ── Add food ──────────────────────────────────────────────────────────────
     const handleAddFood = async (e) => {
         e.preventDefault();
+        setAddingFood(true);
         try {
             const token = await getAuthToken();
             const res = await fetch(`${VITE_API_BASE_URL}/food/vendor`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
                 body: JSON.stringify({
-                    name: foodData.name, description: foodData.description,
-                    price: parseFloat(foodData.price), weight: parseFloat(foodData.weight)
+                    name: foodData.name,
+                    description: foodData.description,
+                    price: parseFloat(foodData.price),
+                    weight: parseFloat(foodData.weight)
                 })
             });
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || 'Failed to add food');
-
-            alert('Food added successfully! Nutrition generated via Spoonacular.');
             setFoodData({ name: '', description: '', price: '', weight: '' });
+            setShowAddForm(false);
             fetchFoodItems(restaurant.id);
+        } catch (err) {
+            alert(err.message);
+        } finally {
+            setAddingFood(false);
+        }
+    };
+
+    // ── Restaurant registration ───────────────────────────────────────────────
+    const handleNext = (e) => { e.preventDefault(); setStep(p => p + 1); };
+    const handlePrev = () => setStep(p => p - 1);
+
+    const handleRestaurantSubmit = async (e) => {
+        e.preventDefault();
+        try {
+            const token = await getAuthToken();
+            const { restaurant_name, cuisine_type, address, city, state, pincode, fssai_number,
+                opening_time, closing_time, owner_name, owner_phone, owner_email,
+                fssai_doc_url, trade_doc_url, restaurant_cover } = formData;
+            const res = await fetch(`${VITE_API_BASE_URL}/vendor/restaurants`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify({ restaurant_name, cuisine_type, address, city, state, pincode, fssai_number,
+                    opening_time, closing_time, owner_name, owner_phone, owner_email,
+                    fssai_doc_url, trade_doc_url, restaurant_cover })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error || 'Failed to submit');
+            alert('Restaurant application submitted! Awaiting admin approval.');
+            await fetchMyRestaurant();
+            setView('dashboard');
         } catch (err) {
             alert(err.message);
         }
     };
 
-    if (loading) return <div style={{ padding: '20px', minHeight: 'calc(100vh - 80px)', color: 'white' }}>Loading Vendor Dashboard...</div>;
+    // ── Loading ───────────────────────────────────────────────────────────────
+    if (loading) return (
+        <div style={{ minHeight: '100vh', background: '#0f0f0f', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+            <div style={{ color: '#ea5f07', fontSize: '1.1rem', fontWeight: 600 }}>Loading Vendor Dashboard…</div>
+        </div>
+    );
 
-    const { restaurant_name, restaurant_type, cuisine_type, description, opening_time, closing_time, prep_time, address, city, state, pincode, service_radius, owner_name, owner_phone, owner_email, owner_address, fssai_number, fssai_type, fssai_expiry, fssai_doc_url, trade_license_number, trade_authority, trade_license_expiry, trade_doc_url, aadhaar_number, aadhaar_front_url, aadhaar_back_url, restaurant_logo, restaurant_cover, kitchen_photo, food_category, allergen_info, cooking_oil_type, agreement_checked } = formData;
-
-    if (view === 'options' || view === 'dashboard') {
+    // ── Registration form ─────────────────────────────────────────────────────
+    if (view === 'register') {
+        const fd = formData;
         return (
-            <div style={{ minHeight: 'calc(100vh - 80px)', padding: '40px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <h1 style={{ color: 'white', marginBottom: '40px', fontSize: '2.5rem', fontWeight: 'bold' }}>Vendor Dashboard</h1>
-
-                {!restaurant ? (
-                    <div
-                        style={{ padding: '40px', backgroundColor: 'white', borderRadius: '12px', cursor: 'pointer', width: '300px', boxShadow: '0 10px 25px rgba(0,0,0,0.1)', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', transition: 'transform 0.2s', marginTop: '10vh' }}
-                        onClick={() => setView('add_restaurant')}
-                    >
-                        <div style={{ fontSize: '4rem', color: 'orange', lineHeight: '1', fontWeight: 'bold', marginBottom: '10px' }}>+</div>
-                        <h2 style={{ color: 'orange', margin: 0, fontSize: '1.5rem', textAlign: 'center' }}>Add Restaurant</h2>
-                    </div>
-                ) : (
-                    <div style={{ width: '100%', maxWidth: '800px', backgroundColor: 'white', borderRadius: '12px', padding: '30px', boxShadow: '0 10px 25px rgba(0,0,0,0.1)' }}>
-                        <h2 style={{ color: '#333', marginTop: 0, marginBottom: '20px' }}>Restaurant Application Status</h2>
-                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', marginBottom: '30px' }}>
-                            <thead>
-                                <tr style={{ borderBottom: '2px solid #eee' }}>
-                                    <th style={{ padding: '10px 0', color: '#666' }}>Restaurant Name</th>
-                                    <th style={{ padding: '10px 0', color: '#666' }}>Submitted On</th>
-                                    <th style={{ padding: '10px 0', color: '#666' }}>Status</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                <tr style={{ borderBottom: '1px solid #eee' }}>
-                                    <td style={{ padding: '15px 0', color: '#333', fontWeight: 'bold' }}>{restaurant.name}</td>
-                                    <td style={{ padding: '15px 0', color: '#333' }}>{new Date(restaurant.created_at).toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' })}</td>
-                                    <td style={{ padding: '15px 0' }}>
-                                        <span style={{
-                                            padding: '5px 10px', borderRadius: '20px', fontSize: '0.85rem', fontWeight: 'bold',
-                                            backgroundColor: restaurant.status === 'pending' ? '#fff3cd' : (restaurant.status === 'approved' ? '#d4edda' : '#f8d7da'),
-                                            color: restaurant.status === 'pending' ? '#856404' : (restaurant.status === 'approved' ? '#155724' : '#721c24')
-                                        }}>
-                                            {restaurant.status === 'pending' ? 'Pending Review' : (restaurant.status === 'approved' ? 'Approved' : 'Rejected')}
-                                        </span>
-                                    </td>
-                                </tr>
-                            </tbody>
-                        </table>
-
-                        <div style={{ padding: '20px', borderRadius: '8px', backgroundColor: '#f8f9fa', border: '1px solid #e9ecef' }}>
-                            {restaurant.status === 'pending' && (
-                                <>
-                                    <p style={{ margin: '0 0 15px 0', color: '#555', fontSize: '1.1rem' }}>Your restaurant application is under admin review.</p>
-                                    <button disabled style={{ padding: '10px 20px', backgroundColor: '#ccc', color: '#666', border: 'none', borderRadius: '5px', cursor: 'not-allowed', fontWeight: 'bold' }}>Add Food Item</button>
-                                </>
-                            )}
-                            {restaurant.status === 'approved' && (
-                                <>
-                                    <p style={{ margin: '0 0 15px 0', color: '#155724', fontSize: '1.1rem' }}>Your restaurant has been approved. You can now add menu items.</p>
-                                    <button
-                                        onClick={() => setView('menu_management')}
-                                        style={{ padding: '10px 20px', backgroundColor: 'orange', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}
-                                    >
-                                        Add Menu Item
-                                    </button>
-                                </>
-                            )}
-                            {restaurant.status === 'rejected' && (
-                                <>
-                                    <p style={{ margin: '0 0 15px 0', color: '#721c24', fontSize: '1.1rem' }}>Your application was rejected. Please update the required details and resubmit.</p>
-                                    <button
-                                        onClick={() => {
-                                            setView('add_restaurant');
-                                            setStep(1); // Usually they would edit in a similar form
-                                        }}
-                                        style={{ padding: '10px 20px', backgroundColor: '#dc3545', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer', fontWeight: 'bold' }}
-                                    >
-                                        Edit Application
-                                    </button>
-                                </>
-                            )}
+            <div style={{ minHeight: '100vh', background: '#0f0f0f', padding: '40px 20px' }}>
+                <div style={{ maxWidth: '680px', margin: '0 auto' }}>
+                    <button onClick={() => setView('dashboard')}
+                        style={{ background: 'none', border: '1px solid #333', color: '#aaa', borderRadius: '8px', padding: '8px 16px', cursor: 'pointer', marginBottom: '28px', fontSize: '0.9rem' }}>
+                        ← Back
+                    </button>
+                    <div style={{ background: '#1a1a1a', borderRadius: '16px', padding: '36px', border: '1px solid #2a2a2a' }}>
+                        <h2 style={{ color: '#ea5f07', marginTop: 0, marginBottom: '6px', fontSize: '1.5rem' }}>Register Your Restaurant</h2>
+                        <p style={{ color: '#666', marginBottom: '24px', fontSize: '0.9rem' }}>Step {step} of 8</p>
+                        <div style={{ background: '#2a2a2a', height: '6px', borderRadius: '3px', marginBottom: '28px' }}>
+                            <div style={{ background: '#ea5f07', height: '100%', width: `${(step / 8) * 100}%`, borderRadius: '3px', transition: '0.3s' }} />
                         </div>
+                        <form onSubmit={step === 8 ? handleRestaurantSubmit : handleNext} style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                            {step === 1 && (<>
+                                <h4 style={{ color: '#fff', marginTop: 0 }}>Basic Restaurant Details</h4>
+                                <RegInput label="Restaurant Name" value={fd.restaurant_name} onChange={v => setFormData({...fd, restaurant_name: v})} required />
+                                <RegSelect label="Restaurant Type" value={fd.restaurant_type} onChange={v => setFormData({...fd, restaurant_type: v})} options={['Restaurant','Cloud Kitchen','Home Chef']} />
+                                <RegInput label="Cuisine Type" placeholder="e.g. Indian, Chinese" value={fd.cuisine_type} onChange={v => setFormData({...fd, cuisine_type: v})} required />
+                                <RegTextarea label="Description" value={fd.description} onChange={v => setFormData({...fd, description: v})} required />
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
+                                    <RegInput type="time" label="Opening Time" value={fd.opening_time} onChange={v => setFormData({...fd, opening_time: v})} required />
+                                    <RegInput type="time" label="Closing Time" value={fd.closing_time} onChange={v => setFormData({...fd, closing_time: v})} required />
+                                </div>
+                                <RegInput type="number" label="Avg Prep Time (minutes)" value={fd.prep_time} onChange={v => setFormData({...fd, prep_time: v})} required min="5" max="120" />
+                            </>)}
+                            {step === 2 && (<>
+                                <h4 style={{ color: '#fff', marginTop: 0 }}>Restaurant Address</h4>
+                                <RegInput label="Address" value={fd.address} onChange={v => setFormData({...fd, address: v})} required />
+                                <RegInput label="City" value={fd.city} onChange={v => setFormData({...fd, city: v})} required />
+                                <RegInput label="State" value={fd.state} onChange={v => setFormData({...fd, state: v})} required />
+                                <RegInput label="Pincode" value={fd.pincode} onChange={v => setFormData({...fd, pincode: v})} required pattern="\d{6}" />
+                                <RegInput type="number" label="Service Radius (km)" value={fd.service_radius} onChange={v => setFormData({...fd, service_radius: v})} required min="1" max="20" />
+                            </>)}
+                            {step === 3 && (<>
+                                <h4 style={{ color: '#fff', marginTop: 0 }}>Vendor / Owner Details</h4>
+                                <RegInput label="Full Name" value={fd.owner_name} onChange={v => setFormData({...fd, owner_name: v})} required />
+                                <RegInput label="Mobile Number" value={fd.owner_phone} onChange={v => setFormData({...fd, owner_phone: v})} required pattern="\d{10}" />
+                                <RegInput type="email" label="Email" value={fd.owner_email} onChange={v => setFormData({...fd, owner_email: v})} required />
+                                <RegInput label="Owner Address" value={fd.owner_address} onChange={v => setFormData({...fd, owner_address: v})} required />
+                            </>)}
+                            {step === 4 && (<>
+                                <h4 style={{ color: '#fff', marginTop: 0 }}>FSSAI License</h4>
+                                <RegInput label="License Number (14 digits)" value={fd.fssai_number} onChange={v => setFormData({...fd, fssai_number: v})} required pattern="\d{14}" />
+                                <RegSelect label="License Type" value={fd.fssai_type} onChange={v => setFormData({...fd, fssai_type: v})} options={['Basic','State','Central']} />
+                                <RegInput type="date" label="Expiry Date" value={fd.fssai_expiry} onChange={v => setFormData({...fd, fssai_expiry: v})} required />
+                                <RegInput type="url" label="FSSAI Certificate URL" value={fd.fssai_doc_url} onChange={v => setFormData({...fd, fssai_doc_url: v})} required />
+                            </>)}
+                            {step === 5 && (<>
+                                <h4 style={{ color: '#fff', marginTop: 0 }}>Trade License</h4>
+                                <RegInput label="Trade License Number" value={fd.trade_license_number} onChange={v => setFormData({...fd, trade_license_number: v})} required />
+                                <RegInput label="Issuing Authority" value={fd.trade_authority} onChange={v => setFormData({...fd, trade_authority: v})} required />
+                                <RegInput type="date" label="Expiry Date" value={fd.trade_license_expiry} onChange={v => setFormData({...fd, trade_license_expiry: v})} required />
+                                <RegInput type="url" label="Trade License URL" value={fd.trade_doc_url} onChange={v => setFormData({...fd, trade_doc_url: v})} required />
+                            </>)}
+                            {step === 6 && (<>
+                                <h4 style={{ color: '#fff', marginTop: 0 }}>Restaurant Media</h4>
+                                <RegInput type="url" label="Restaurant Logo URL" value={fd.restaurant_logo} onChange={v => setFormData({...fd, restaurant_logo: v})} required />
+                                <RegInput type="url" label="Restaurant Cover URL" value={fd.restaurant_cover} onChange={v => setFormData({...fd, restaurant_cover: v})} required />
+                                <RegInput type="url" label="Kitchen Photo URL (optional)" value={fd.kitchen_photo} onChange={v => setFormData({...fd, kitchen_photo: v})} />
+                            </>)}
+                            {step === 7 && (<>
+                                <h4 style={{ color: '#fff', marginTop: 0 }}>Food Information</h4>
+                                <RegSelect label="Food Category" value={fd.food_category} onChange={v => setFormData({...fd, food_category: v})} options={['Veg','Non-Veg','Both']} />
+                                <RegInput label="Allergen Info (optional)" value={fd.allergen_info} onChange={v => setFormData({...fd, allergen_info: v})} />
+                                <RegInput label="Cooking Oil Type (optional)" value={fd.cooking_oil_type} onChange={v => setFormData({...fd, cooking_oil_type: v})} />
+                            </>)}
+                            {step === 8 && (<>
+                                <h4 style={{ color: '#fff', marginTop: 0 }}>Agreement</h4>
+                                <label style={{ display: 'flex', gap: '12px', alignItems: 'flex-start', padding: '16px', background: '#2a2a2a', borderRadius: '10px', border: '1px solid #3a3a3a', cursor: 'pointer' }}>
+                                    <input type="checkbox" checked={fd.agreement_checked} onChange={e => setFormData({...fd, agreement_checked: e.target.checked})} required style={{ width: '18px', height: '18px', marginTop: '2px', accentColor: '#ea5f07' }} />
+                                    <span style={{ color: '#ccc', fontSize: '0.9rem', lineHeight: '1.5' }}>I confirm that the information provided is accurate and I agree to the NutriKart vendor policies.</span>
+                                </label>
+                            </>)}
+                            <div style={{ display: 'flex', justifyContent: 'space-between', gap: '12px', marginTop: '8px' }}>
+                                {step > 1
+                                    ? <button type="button" onClick={handlePrev} style={btnStyle('#2a2a2a', '#ccc')}>← Previous</button>
+                                    : <div />
+                                }
+                                {step < 8
+                                    ? <button type="submit" style={btnStyle('#ea5f07', '#fff')}>Next →</button>
+                                    : <button type="submit" disabled={!fd.agreement_checked} style={btnStyle('#ea5f07', '#fff', !fd.agreement_checked)}>Submit Application</button>
+                                }
+                            </div>
+                        </form>
                     </div>
-                )}
+                </div>
             </div>
         );
     }
 
+    // ── Dashboard ─────────────────────────────────────────────────────────────
+    const isApproved = restaurant?.status === 'approved';
+
     return (
-        <div style={{ minHeight: 'calc(100vh - 80px)', padding: '20px' }}>
-            <div style={{ maxWidth: '800px', margin: '0 auto' }}>
-                <button
-                    onClick={() => setView('options')}
-                    style={{ marginBottom: '20px', padding: '10px 20px', cursor: 'pointer', backgroundColor: 'white', color: 'orange', border: 'none', borderRadius: '8px', fontWeight: 'bold' }}
-                >
-                    &larr; Back
-                </button>
+        <div style={{ minHeight: '100vh', background: '#0f0f0f', color: '#fff', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
 
-                {view === 'add_restaurant' && (
-                    <div style={{ backgroundColor: 'white', padding: '30px', borderRadius: '12px', color: '#333' }}>
-                        {(!restaurant || restaurant.status === 'rejected') && (
-                            <div>
-                                <h3 style={{ color: 'orange', marginTop: 0 }}>Register Your Restaurant (Step {step} of 8)</h3>
-                                <div style={{ background: '#eee', height: '8px', borderRadius: '4px', margin: '15px 0' }}>
-                                    <div style={{ background: 'orange', height: '100%', width: `${(step / 8) * 100}%`, borderRadius: '4px', transition: '0.3s' }} />
+            {/* Top Bar */}
+            <div style={{ borderBottom: '1px solid #1e1e1e', padding: '0 32px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', height: '68px', background: '#111' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <span style={{ fontSize: '1.4rem', fontWeight: 800, letterSpacing: '-0.5px' }}>
+                        <span style={{ color: '#ea5f07' }}>Nutri</span>Kart
+                    </span>
+                    <span style={{ color: '#444', fontSize: '1.1rem' }}>|</span>
+                    <span style={{ color: '#666', fontSize: '0.9rem', fontWeight: 500 }}>Vendor Portal</span>
+                </div>
+                {restaurant && (
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                        {pendingCount > 0 && (
+                            <div style={{ background: '#ea5f07', color: '#fff', borderRadius: '20px', padding: '3px 10px', fontSize: '0.78rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: '5px' }}>
+                                🔔 {pendingCount} new order{pendingCount > 1 ? 's' : ''}
+                            </div>
+                        )}
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                            <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: isApproved ? '#22c55e' : '#f59e0b' }} />
+                            <span style={{ color: '#888', fontSize: '0.85rem' }}>
+                                {restaurant.name} &nbsp;·&nbsp;
+                                <span style={{ color: isApproved ? '#22c55e' : '#f59e0b', fontWeight: 600, textTransform: 'capitalize' }}>
+                                    {restaurant.status}
+                                </span>
+                            </span>
+                        </div>
+                    </div>
+                )}
+            </div>
+
+            <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '36px 24px' }}>
+
+                {/* No Restaurant */}
+                {!restaurant ? (
+                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '60vh', textAlign: 'center', gap: '24px' }}>
+                        <div style={{ width: '80px', height: '80px', borderRadius: '20px', background: '#1a1a1a', border: '1px solid #2a2a2a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                            <span style={{ fontSize: '2.5rem' }}>🏪</span>
+                        </div>
+                        <div>
+                            <h2 style={{ margin: '0 0 8px', fontSize: '1.5rem', color: '#fff' }}>No Restaurant Yet</h2>
+                            <p style={{ color: '#666', margin: 0, maxWidth: '360px' }}>Register your restaurant to start managing your menu and orders.</p>
+                        </div>
+                        <button onClick={() => setView('register')}
+                            style={{ background: '#ea5f07', color: '#fff', border: 'none', borderRadius: '10px', padding: '14px 32px', fontSize: '1rem', fontWeight: 700, cursor: 'pointer' }}>
+                            + Register Restaurant
+                        </button>
+                    </div>
+                ) : (
+                    <>
+                        {/* Pending / Rejected Notice */}
+                        {!isApproved && (
+                            <div style={{ background: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: '14px', padding: '28px 32px', marginBottom: '32px', display: 'flex', alignItems: 'center', gap: '20px' }}>
+                                <span style={{ fontSize: '2.5rem' }}>{restaurant.status === 'pending' ? '⏳' : '❌'}</span>
+                                <div>
+                                    <h3 style={{ margin: '0 0 6px', color: '#fff', fontSize: '1.1rem' }}>
+                                        {restaurant.status === 'pending' ? 'Application Under Review' : 'Application Rejected'}
+                                    </h3>
+                                    <p style={{ margin: 0, color: '#666', fontSize: '0.9rem' }}>
+                                        {restaurant.status === 'pending'
+                                            ? 'Our team is reviewing your restaurant details. You\'ll be notified once approved.'
+                                            : 'Your application was rejected. Please update your details and resubmit.'}
+                                    </p>
+                                    {restaurant.status === 'rejected' && (
+                                        <button onClick={() => setView('register')} style={{ marginTop: '14px', background: '#ea5f07', color: '#fff', border: 'none', borderRadius: '8px', padding: '10px 20px', fontWeight: 600, cursor: 'pointer' }}>
+                                            Edit &amp; Resubmit
+                                        </button>
+                                    )}
                                 </div>
-
-                                <form onSubmit={step === 8 ? handleRestaurantSubmit : handleNext} style={{ display: 'flex', flexDirection: 'column', gap: '15px', marginTop: '15px' }}>
-                                    {step === 1 && (
-                                        <>
-                                            <h4>Section 1 — Basic Restaurant Details</h4>
-                                            <div><label className="form-label">Restaurant Name (3-100 chars)</label><input className="form-input" minLength="3" maxLength="100" value={restaurant_name} onChange={e => setFormData({ ...formData, restaurant_name: e.target.value })} required /></div>
-                                            <div><label className="form-label">Restaurant Type</label>
-                                                <select className="form-input" value={restaurant_type} onChange={e => setFormData({ ...formData, restaurant_type: e.target.value })} required>
-                                                    <option>Restaurant</option><option>Cloud Kitchen</option><option>Home Chef</option>
-                                                </select>
-                                            </div>
-                                            <div><label className="form-label">Cuisine Type (Multi-select via text)</label><input className="form-input" placeholder="e.g. Indian, Chinese" value={cuisine_type} onChange={e => setFormData({ ...formData, cuisine_type: e.target.value })} required /></div>
-                                            <div><label className="form-label">Description (Max 500 chars)</label><textarea className="form-input" maxLength="500" value={description} onChange={e => setFormData({ ...formData, description: e.target.value })} required /></div>
-                                            <div style={{ display: 'flex', gap: '10px' }}>
-                                                <div style={{ flex: 1 }}><label className="form-label">Opening Time</label><input type="time" className="form-input" value={opening_time} onChange={e => setFormData({ ...formData, opening_time: e.target.value })} required /></div>
-                                                <div style={{ flex: 1 }}><label className="form-label">Closing Time</label><input type="time" className="form-input" value={closing_time} onChange={e => setFormData({ ...formData, closing_time: e.target.value })} required /></div>
-                                            </div>
-                                            <div><label className="form-label">Average Prep Time (minutes)</label><input type="number" min="5" max="120" className="form-input" value={prep_time} onChange={e => setFormData({ ...formData, prep_time: e.target.value })} required /></div>
-                                        </>
-                                    )}
-
-                                    {step === 2 && (
-                                        <>
-                                            <h4>Section 2 — Restaurant Address</h4>
-                                            <div><label className="form-label">Address Line</label><input className="form-input" value={address} onChange={e => setFormData({ ...formData, address: e.target.value })} required /></div>
-                                            <div><label className="form-label">City</label><input className="form-input" value={city} onChange={e => setFormData({ ...formData, city: e.target.value })} required /></div>
-                                            <div><label className="form-label">State</label><input className="form-input" value={state} onChange={e => setFormData({ ...formData, state: e.target.value })} required /></div>
-                                            <div><label className="form-label">Pincode (6 digits)</label><input className="form-input" pattern="\d{6}" title="Must be exactly 6 digits" value={pincode} onChange={e => setFormData({ ...formData, pincode: e.target.value })} required /></div>
-                                            <div><label className="form-label">Service Radius (1-20 km)</label><input type="number" min="1" max="20" className="form-input" value={service_radius} onChange={e => setFormData({ ...formData, service_radius: e.target.value })} required /></div>
-                                        </>
-                                    )}
-
-                                    {step === 3 && (
-                                        <>
-                                            <h4>Section 3 — Vendor Details</h4>
-                                            <div><label className="form-label">Vendor Full Name</label><input className="form-input" value={owner_name} onChange={e => setFormData({ ...formData, owner_name: e.target.value })} required /></div>
-                                            <div><label className="form-label">Mobile Number (10 digits)</label><input className="form-input" pattern="\d{10}" title="Must be exactly 10 digits" value={owner_phone} onChange={e => setFormData({ ...formData, owner_phone: e.target.value })} required /></div>
-                                            <div><label className="form-label">Email</label><input type="email" className="form-input" value={owner_email} onChange={e => setFormData({ ...formData, owner_email: e.target.value })} required /></div>
-                                            <div><label className="form-label">Vendor Address</label><input className="form-input" value={owner_address} onChange={e => setFormData({ ...formData, owner_address: e.target.value })} required /></div>
-                                        </>
-                                    )}
-
-                                    {step === 4 && (
-                                        <>
-                                            <h4>Section 4 — Government Food License (FSSAI)</h4>
-                                            <div><label className="form-label">FSSAI License Number (14 digits)</label><input className="form-input" pattern="\d{14}" title="Must be exactly 14 digits" value={fssai_number} onChange={e => setFormData({ ...formData, fssai_number: e.target.value })} required /></div>
-                                            <div><label className="form-label">License Type</label>
-                                                <select className="form-input" value={fssai_type} onChange={e => setFormData({ ...formData, fssai_type: e.target.value })} required>
-                                                    <option>Basic</option><option>State</option><option>Central</option>
-                                                </select>
-                                            </div>
-                                            <div><label className="form-label">Expiry Date</label><input type="date" className="form-input" value={fssai_expiry} onChange={e => setFormData({ ...formData, fssai_expiry: e.target.value })} required /></div>
-                                            <div><label className="form-label">FSSAI Certificate URL</label><input type="url" placeholder="https://..." className="form-input" value={fssai_doc_url} onChange={e => setFormData({ ...formData, fssai_doc_url: e.target.value })} required /></div>
-                                        </>
-                                    )}
-
-                                    {step === 5 && (
-                                        <>
-                                            <h4>Section 5 — Trade License</h4>
-                                            <div><label className="form-label">Trade License Number (8-20 chars)</label><input className="form-input" minLength="8" maxLength="20" value={trade_license_number} onChange={e => setFormData({ ...formData, trade_license_number: e.target.value })} required /></div>
-                                            <div><label className="form-label">Issuing Authority</label><input className="form-input" value={trade_authority} onChange={e => setFormData({ ...formData, trade_authority: e.target.value })} required /></div>
-                                            <div><label className="form-label">Expiry Date</label><input type="date" className="form-input" value={trade_license_expiry} onChange={e => setFormData({ ...formData, trade_license_expiry: e.target.value })} required /></div>
-                                            <div><label className="form-label">Trade License Cert URL</label><input type="url" placeholder="https://..." className="form-input" value={trade_doc_url} onChange={e => setFormData({ ...formData, trade_doc_url: e.target.value })} required /></div>
-                                        </>
-                                    )}
-
-                                    {step === 6 && (
-                                        <>
-                                            <h4>Section 6 — Restaurant Media</h4>
-                                            <div><label className="form-label">Restaurant Logo URL</label><input type="url" placeholder="https://..." className="form-input" value={restaurant_logo} onChange={e => setFormData({ ...formData, restaurant_logo: e.target.value })} required /></div>
-                                            <div><label className="form-label">Restaurant Cover URL</label><input type="url" placeholder="https://..." className="form-input" value={restaurant_cover} onChange={e => setFormData({ ...formData, restaurant_cover: e.target.value })} required /></div>
-                                            <div><label className="form-label">Kitchen Photo URL (Optional)</label><input type="url" placeholder="https://..." className="form-input" value={kitchen_photo} onChange={e => setFormData({ ...formData, kitchen_photo: e.target.value })} /></div>
-                                        </>
-                                    )}
-
-                                    {step === 7 && (
-                                        <>
-                                            <h4>Section 7 — Food Information</h4>
-                                            <div><label className="form-label">Food Category</label>
-                                                <select className="form-input" value={food_category} onChange={e => setFormData({ ...formData, food_category: e.target.value })} required>
-                                                    <option>Veg</option><option>Non-Veg</option><option>Both</option>
-                                                </select>
-                                            </div>
-                                            <div><label className="form-label">Allergen Information (Optional)</label><input className="form-input" value={allergen_info} onChange={e => setFormData({ ...formData, allergen_info: e.target.value })} /></div>
-                                            <div><label className="form-label">Cooking Oil Type (Optional)</label><input className="form-input" value={cooking_oil_type} onChange={e => setFormData({ ...formData, cooking_oil_type: e.target.value })} /></div>
-                                        </>
-                                    )}
-
-                                    {step === 8 && (
-                                        <>
-                                            <h4>Section 8 — Agreement</h4>
-                                            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '15px', background: '#fff5e6', borderRadius: '8px', border: '1px solid orange' }}>
-                                                <input type="checkbox" id="agreement" checked={agreement_checked} onChange={e => setFormData({ ...formData, agreement_checked: e.target.checked })} required style={{ width: '20px', height: '20px', cursor: 'pointer' }} />
-                                                <label htmlFor="agreement" style={{ cursor: 'pointer', margin: 0, color: '#333' }}>
-                                                    I confirm that the information provided is accurate and I agree to the NutriKart vendor policies.
-                                                </label>
-                                            </div>
-                                        </>
-                                    )}
-
-
-                                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: '10px', marginTop: '20px' }}>
-                                        {step > 1 ? (
-                                            <button type="button" onClick={handlePrev} className="btn" style={{ background: '#eee', color: '#333' }}>Previous</button>
-                                        ) : <div></div>}
-
-                                        {step < 8 ? (
-                                            <button type="submit" className="btn btn-primary" style={{ backgroundColor: 'orange', color: 'white' }}>Next</button>
-                                        ) : (
-                                            <button type="submit" className="btn btn-primary" style={{ backgroundColor: 'orange', color: 'white' }} disabled={!agreement_checked}>Submit Application</button>
-                                        )}
-                                    </div>
-                                </form>
                             </div>
                         )}
 
-                        {view === 'menu_management' && restaurant?.status === 'approved' && (
+                        {/* Tabs */}
+                        {isApproved && (
                             <>
-                                <div style={{ padding: '20px', borderLeft: '4px solid orange', marginBottom: '20px', backgroundColor: '#fff5e6' }}>
-                                    <h2 style={{ margin: 0, color: 'orange' }}>{restaurant.name} (Approved)</h2>
-                                    <p className="text-muted" style={{ margin: 0 }}>You can now access the Menu Management and add food items!</p>
+                                <div style={{ display: 'flex', gap: '0', background: '#1a1a1a', borderRadius: '14px', padding: '6px', marginBottom: '32px', border: '1px solid #2a2a2a', width: 'fit-content', position: 'relative' }}>
+                                    {[
+                                        { key: 'items',  label: 'Menu Items',     Icon: IconItems  },
+                                        { key: 'orders', label: `Orders${pendingCount > 0 ? ` (${pendingCount} new)` : ''}`, Icon: IconOrders },
+                                    ].map(tab => (
+                                        <button
+                                            key={tab.key}
+                                            onClick={() => setActiveTab(tab.key)}
+                                            style={{
+                                                display: 'flex', alignItems: 'center', gap: '8px',
+                                                padding: '11px 28px', borderRadius: '10px', border: 'none',
+                                                cursor: 'pointer', fontWeight: 700, fontSize: '0.93rem',
+                                                transition: 'all 0.2s',
+                                                background: activeTab === tab.key ? '#ea5f07' : 'transparent',
+                                                color:      activeTab === tab.key ? '#fff'    : '#666',
+                                            }}
+                                        >
+                                            <tab.Icon />
+                                            {tab.label}
+                                        </button>
+                                    ))}
                                 </div>
-                                <div style={{ padding: '20px', border: '1px solid #eee', borderRadius: '8px', marginBottom: '20px' }}>
-                                    <h3 style={{ color: '#333', marginTop: 0 }}>Add New Menu Item</h3>
-                                    <form onSubmit={handleAddFood} style={{ display: 'flex', gap: '10px', alignItems: 'flex-end', flexWrap: 'wrap' }}>
-                                        <div style={{ flex: 1, minWidth: '150px' }}>
-                                            <label className="form-label" style={{ color: '#555' }}>Name</label>
-                                            <input className="form-input" style={{ backgroundColor: '#fff', border: '1px solid #ddd', color: '#000' }} value={foodData.name} onChange={e => setFoodData({ ...foodData, name: e.target.value })} required />
+
+                                {/* ═══════════════════════════════════
+                                    ITEMS TAB
+                                ═══════════════════════════════════ */}
+                                {activeTab === 'items' && (
+                                    <div>
+                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px' }}>
+                                            <div>
+                                                <h2 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800 }}>Menu Items</h2>
+                                                <p style={{ margin: '4px 0 0', color: '#555', fontSize: '0.85rem' }}>
+                                                    {foodItems.length} item{foodItems.length !== 1 ? 's' : ''} · Toggle availability for each item
+                                                </p>
+                                            </div>
+                                            <div style={{ display: 'flex', gap: '10px' }}>
+                                                <button onClick={() => fetchFoodItems(restaurant.id)} style={iconBtnStyle}>
+                                                    <IconRefresh /> Refresh
+                                                </button>
+                                                <button onClick={() => setShowAddForm(v => !v)} style={primaryBtnStyle}>
+                                                    <IconPlus /> Add Item
+                                                </button>
+                                            </div>
                                         </div>
-                                        <div style={{ flex: 1, minWidth: '150px' }}>
-                                            <label className="form-label" style={{ color: '#555' }}>Price (₹)</label>
-                                            <input className="form-input" style={{ backgroundColor: '#fff', border: '1px solid #ddd', color: '#000' }} type="number" step="0.01" value={foodData.price} onChange={e => setFoodData({ ...foodData, price: e.target.value })} required />
-                                        </div>
-                                        <div style={{ flex: 1, minWidth: '150px' }}>
-                                            <label className="form-label" style={{ color: '#555' }}>Weight (g)</label>
-                                            <input className="form-input" style={{ backgroundColor: '#fff', border: '1px solid #ddd', color: '#000' }} type="number" value={foodData.weight} onChange={e => setFoodData({ ...foodData, weight: e.target.value })} required placeholder="For Nutrition Calc" />
-                                        </div>
-                                        <button type="submit" className="btn btn-primary" style={{ padding: '10px 20px', height: '42px', minWidth: '120px', backgroundColor: 'orange', border: 'none' }}>Add Food</button>
-                                    </form>
-                                </div>
-                                <div style={{ padding: '20px', border: '1px solid #eee', borderRadius: '8px' }}>
-                                    <h3 style={{ color: '#333', marginTop: 0 }}>Live Menu Items</h3>
-                                    {foodItems.length === 0 ? <p className="text-muted">No items added yet.</p> : (
-                                        <div style={{ display: 'grid', gap: '15px' }}>
-                                            {foodItems.map(item => (
-                                                <div key={item.id} style={{ padding: '15px', background: '#f9f9f9', borderRadius: '8px', border: '1px solid #eee' }}>
-                                                    <div style={{ display: 'flex', justifyContent: 'space-between' }}>
-                                                        <h4 style={{ margin: 0, color: '#333' }}>{item.name}</h4>
-                                                        <span style={{ color: 'orange', fontWeight: 'bold' }}>₹{item.price}</span>
+
+                                        {/* Add form */}
+                                        {showAddForm && (
+                                            <div style={{ background: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: '14px', padding: '28px', marginBottom: '24px' }}>
+                                                <h3 style={{ margin: '0 0 20px', fontSize: '1.05rem', color: '#ea5f07' }}>New Menu Item</h3>
+                                                <form onSubmit={handleAddFood}>
+                                                    <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: '14px', marginBottom: '14px' }}>
+                                                        <FormField label="Item Name" value={foodData.name} onChange={v => setFoodData({...foodData, name: v})} required placeholder="e.g. Chicken Biryani" />
+                                                        <FormField label="Price (₹)" type="number" value={foodData.price} onChange={v => setFoodData({...foodData, price: v})} required placeholder="299" step="0.01" min="0" />
+                                                        <FormField label="Weight (g)" type="number" value={foodData.weight} onChange={v => setFoodData({...foodData, weight: v})} required placeholder="350" min="0" />
                                                     </div>
-                                                    <p style={{ fontSize: '0.85rem', color: '#666', margin: '5px 0' }}>Weight: {item.weight}g</p>
-                                                    <p style={{ fontSize: '0.8rem', color: '#888', margin: 0 }}>
-                                                        Nutrients: {item.nutrients && item.nutrients.length ? item.nutrients.map(n => `${n.name} (${n.amount}${n.unit})`).join(', ') : 'Not available'}
-                                                    </p>
-                                                </div>
-                                            ))}
+                                                    <FormField label="Description" value={foodData.description} onChange={v => setFoodData({...foodData, description: v})} placeholder="Brief description of the dish…" />
+                                                    <div style={{ display: 'flex', gap: '10px', marginTop: '18px', justifyContent: 'flex-end' }}>
+                                                        <button type="button" onClick={() => setShowAddForm(false)} style={iconBtnStyle}>Cancel</button>
+                                                        <button type="submit" disabled={addingFood} style={primaryBtnStyle}>
+                                                            {addingFood ? 'Adding…' : '+ Add Item'}
+                                                        </button>
+                                                    </div>
+                                                </form>
+                                            </div>
+                                        )}
+
+                                        {/* Items list */}
+                                        {itemsLoading ? (
+                                            <div style={{ display: 'grid', gap: '12px' }}>
+                                                {[1,2,3].map(n => <div key={n} style={{ height: '90px', background: '#1a1a1a', borderRadius: '12px' }} />)}
+                                            </div>
+                                        ) : foodItems.length === 0 ? (
+                                            <EmptyState icon={<IconPackage />} title="No items yet" desc="Add your first menu item to get started." />
+                                        ) : (
+                                            <div style={{ display: 'grid', gap: '12px' }}>
+                                                {foodItems.map(item => {
+                                                    const available = item.is_available ?? true;
+                                                    const count = orderCounts[item.id] ?? 0;
+                                                    return (
+                                                        <div key={item.id} style={{
+                                                            background: '#1a1a1a',
+                                                            border: `1px solid ${available ? '#2a2a2a' : '#3a1a1a'}`,
+                                                            borderRadius: '12px', padding: '18px 22px',
+                                                            display: 'flex', alignItems: 'center', gap: '20px',
+                                                            opacity: available ? 1 : 0.65,
+                                                            transition: 'all 0.2s'
+                                                        }}>
+                                                            {/* Availability toggle */}
+                                                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '6px', minWidth: '64px' }}>
+                                                                <label style={{ position: 'relative', cursor: 'pointer' }}>
+                                                                    <input
+                                                                        type="checkbox"
+                                                                        checked={available}
+                                                                        disabled={togglingId === item.id}
+                                                                        onChange={() => handleToggleAvailability(item)}
+                                                                        style={{ opacity: 0, width: 0, height: 0, position: 'absolute' }}
+                                                                    />
+                                                                    <div style={{
+                                                                        width: '44px', height: '24px', borderRadius: '12px',
+                                                                        background: available ? '#22c55e' : '#333',
+                                                                        transition: 'background 0.25s',
+                                                                        position: 'relative',
+                                                                        cursor: togglingId === item.id ? 'wait' : 'pointer'
+                                                                    }}>
+                                                                        <div style={{
+                                                                            position: 'absolute', top: '3px',
+                                                                            left: available ? '23px' : '3px',
+                                                                            width: '18px', height: '18px',
+                                                                            borderRadius: '50%', background: '#fff',
+                                                                            transition: 'left 0.25s',
+                                                                            boxShadow: '0 1px 4px rgba(0,0,0,0.4)'
+                                                                        }} />
+                                                                    </div>
+                                                                </label>
+                                                                <span style={{ fontSize: '0.68rem', color: available ? '#22c55e' : '#666', fontWeight: 700, textTransform: 'uppercase' }}>
+                                                                    {togglingId === item.id ? '…' : available ? 'Active' : 'Off'}
+                                                                </span>
+                                                            </div>
+
+                                                            {/* Item info */}
+                                                            <div style={{ flex: 1 }}>
+                                                                <div style={{ display: 'flex', alignItems: 'baseline', gap: '10px', flexWrap: 'wrap' }}>
+                                                                    <span style={{ fontWeight: 700, fontSize: '1rem', color: '#fff' }}>{item.name}</span>
+                                                                    {item.description && <span style={{ color: '#555', fontSize: '0.8rem' }}>{item.description}</span>}
+                                                                </div>
+                                                                <div style={{ display: 'flex', gap: '16px', marginTop: '6px', flexWrap: 'wrap' }}>
+                                                                    <span style={{ fontSize: '0.75rem', color: '#555', fontWeight: 600 }}>{item.weight}g</span>
+                                                                    {item.nutrients?.calories != null && <span style={{ fontSize: '0.75rem', color: '#555', fontWeight: 600 }}>{item.nutrients.calories} cal</span>}
+                                                                    {item.nutrients?.protein  != null && <span style={{ fontSize: '0.75rem', color: '#22c55e', fontWeight: 600 }}>{item.nutrients.protein}g protein</span>}
+                                                                </div>
+                                                            </div>
+
+                                                            {/* Order count badge */}
+                                                            <div style={{ textAlign: 'center', minWidth: '70px' }}>
+                                                                <div style={{ fontSize: '1.4rem', fontWeight: 800, color: count > 0 ? '#ea5f07' : '#333' }}>{count}</div>
+                                                                <div style={{ fontSize: '0.68rem', color: '#555', fontWeight: 600, textTransform: 'uppercase' }}>Orders</div>
+                                                            </div>
+
+                                                            {/* Price */}
+                                                            <span style={{ fontWeight: 800, fontSize: '1.1rem', color: '#ea5f07', whiteSpace: 'nowrap', minWidth: '56px', textAlign: 'right' }}>₹{item.price}</span>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
+
+                                {/* ═══════════════════════════════════
+                                    ORDERS TAB
+                                ═══════════════════════════════════ */}
+                                {activeTab === 'orders' && (
+                                    <div>
+                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '24px' }}>
+                                            <div>
+                                                <h2 style={{ margin: 0, fontSize: '1.4rem', fontWeight: 800 }}>Incoming Orders</h2>
+                                                <p style={{ margin: '4px 0 0', color: '#555', fontSize: '0.85rem' }}>
+                                                    {orders.length} total · {pendingCount} awaiting acceptance · auto-refreshes every 30s
+                                                </p>
+                                            </div>
+                                            <button onClick={() => fetchOrders(restaurant.id)} style={iconBtnStyle}>
+                                                <IconRefresh /> Refresh
+                                            </button>
                                         </div>
-                                    )}
-                                </div>
+
+                                        {ordersLoading ? (
+                                            <div style={{ display: 'grid', gap: '14px' }}>
+                                                {[1,2,3].map(n => <div key={n} style={{ height: '130px', background: '#1a1a1a', borderRadius: '12px' }} />)}
+                                            </div>
+                                        ) : orders.length === 0 ? (
+                                            <EmptyState icon={<IconOrders />} title="No orders yet" desc="Customer orders will appear here in real time." />
+                                        ) : (
+                                            <div style={{ display: 'grid', gap: '14px' }}>
+                                                {orders.map(order => {
+                                                    const sc = STATUS_META[order.status] || STATUS_META.placed;
+                                                    const isNew = order.status === 'placed';
+                                                    const isConfirmed = order.status === 'confirmed';
+                                                    return (
+                                                        <div key={order.id} style={{
+                                                            background: '#1a1a1a',
+                                                            border: `1px solid ${isNew ? '#3a2a10' : '#2a2a2a'}`,
+                                                            borderRadius: '14px', padding: '20px 24px',
+                                                            boxShadow: isNew ? '0 0 0 1px #ea5f0720' : 'none',
+                                                            transition: 'all 0.2s'
+                                                        }}>
+                                                            {/* Order header */}
+                                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
+                                                                <div>
+                                                                    <span style={{ fontWeight: 700, fontSize: '0.95rem', color: '#fff' }}>
+                                                                        Order #{order.id?.slice(-6).toUpperCase()}
+                                                                    </span>
+                                                                    <span style={{ color: '#555', fontSize: '0.8rem', marginLeft: '10px' }}>
+                                                                        {order.created_at ? new Date(order.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}
+                                                                    </span>
+                                                                </div>
+                                                                <span style={{ padding: '4px 12px', borderRadius: '20px', fontSize: '0.78rem', fontWeight: 700, background: sc.bg, color: sc.text, display: 'flex', alignItems: 'center', gap: '5px' }}>
+                                                                    <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: sc.dot, display: 'inline-block' }} />
+                                                                    {sc.label}
+                                                                </span>
+                                                            </div>
+
+                                                            {/* Customer info */}
+                                                            {order.customer && (
+                                                                <div style={{ display: 'flex', gap: '16px', marginBottom: '12px', padding: '10px 14px', background: '#111', borderRadius: '8px', flexWrap: 'wrap' }}>
+                                                                    <span style={{ fontSize: '0.82rem', color: '#888' }}>👤 <strong style={{ color: '#ccc' }}>{order.customer.full_name || 'Customer'}</strong></span>
+                                                                    {order.customer.phone_number && <span style={{ fontSize: '0.82rem', color: '#888' }}>📞 {order.customer.phone_number}</span>}
+                                                                </div>
+                                                            )}
+
+                                                            {/* Order items */}
+                                                            {order.order_items && order.order_items.length > 0 && (
+                                                                <div style={{ marginBottom: '14px' }}>
+                                                                    <div style={{ fontSize: '0.78rem', color: '#555', fontWeight: 700, textTransform: 'uppercase', marginBottom: '8px', letterSpacing: '0.05em' }}>Items Ordered</div>
+                                                                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                                                                        {order.order_items.map(oi => (
+                                                                            <div key={oi.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '6px 10px', background: '#222', borderRadius: '6px' }}>
+                                                                                <span style={{ fontSize: '0.87rem', color: '#ddd' }}>
+                                                                                    <span style={{ color: '#ea5f07', fontWeight: 700 }}>×{oi.quantity}</span> &nbsp;{oi.food_items?.name || 'Item'}
+                                                                                    {oi.food_items?.weight && <span style={{ color: '#555', fontSize: '0.75rem' }}> ({oi.food_items.weight}g)</span>}
+                                                                                </span>
+                                                                                <span style={{ fontSize: '0.85rem', color: '#fff', fontWeight: 600 }}>₹{(oi.price * oi.quantity).toFixed(2)}</span>
+                                                                            </div>
+                                                                        ))}
+                                                                    </div>
+                                                                </div>
+                                                            )}
+
+                                                            {/* Footer: total + actions */}
+                                                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
+                                                                <div style={{ display: 'flex', gap: '16px', alignItems: 'center' }}>
+                                                                    <span style={{ color: '#666', fontSize: '0.82rem' }}>{order.payment_type || 'COD'}</span>
+                                                                    <span style={{ fontWeight: 800, fontSize: '1.05rem', color: '#ea5f07' }}>₹{Number(order.total_amount || 0).toFixed(2)}</span>
+                                                                </div>
+
+                                                                {/* Action buttons */}
+                                                                <div style={{ display: 'flex', gap: '8px' }}>
+                                                                    {isNew && (
+                                                                        <>
+                                                                            <button
+                                                                                disabled={!!actioningId}
+                                                                                onClick={() => handleOrderAction(order.id, 'reject')}
+                                                                                style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#1f0a0a', color: '#f87171', border: '1px solid #3a1515', borderRadius: '8px', padding: '8px 16px', fontWeight: 700, fontSize: '0.83rem', cursor: actioningId ? 'wait' : 'pointer' }}>
+                                                                                <IconX /> Reject
+                                                                            </button>
+                                                                            <button
+                                                                                disabled={!!actioningId}
+                                                                                onClick={() => handleOrderAction(order.id, 'accept')}
+                                                                                style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#052015', color: '#4ade80', border: '1px solid #153525', borderRadius: '8px', padding: '8px 16px', fontWeight: 700, fontSize: '0.83rem', cursor: actioningId ? 'wait' : 'pointer' }}>
+                                                                                <IconCheck /> Accept
+                                                                            </button>
+                                                                        </>
+                                                                    )}
+                                                                    {isConfirmed && (
+                                                                        <button
+                                                                            disabled={!!actioningId}
+                                                                            onClick={() => handleOrderAction(order.id, 'preparing')}
+                                                                            style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#1a1000', color: '#fbbf24', border: '1px solid #3a2a05', borderRadius: '8px', padding: '8px 16px', fontWeight: 700, fontSize: '0.83rem', cursor: actioningId ? 'wait' : 'pointer' }}>
+                                                                            <IconCook /> Start Preparing
+                                                                        </button>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    );
+                                                })}
+                                            </div>
+                                        )}
+                                    </div>
+                                )}
                             </>
                         )}
-                    </div>
+                    </>
                 )}
             </div>
         </div>
     );
+}
+
+// ── Helper components ─────────────────────────────────────────────────────────
+function EmptyState({ icon, title, desc }) {
+    return (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '300px', gap: '16px', color: '#444' }}>
+            {icon}
+            <div style={{ textAlign: 'center' }}>
+                <p style={{ margin: '0 0 6px', fontWeight: 700, color: '#666', fontSize: '1rem' }}>{title}</p>
+                <p style={{ margin: 0, color: '#444', fontSize: '0.85rem' }}>{desc}</p>
+            </div>
+        </div>
+    );
+}
+
+function FormField({ label, type = 'text', value, onChange, required, placeholder, step, min }) {
+    return (
+        <div>
+            <label style={{ display: 'block', color: '#666', fontSize: '0.78rem', fontWeight: 600, marginBottom: '6px', textTransform: 'uppercase', letterSpacing: '0.05em' }}>{label}</label>
+            <input
+                type={type} value={value} required={required} placeholder={placeholder} step={step} min={min}
+                onChange={e => onChange(e.target.value)}
+                style={{ width: '100%', background: '#111', border: '1px solid #2a2a2a', borderRadius: '8px', padding: '10px 14px', color: '#fff', fontSize: '0.9rem', outline: 'none', boxSizing: 'border-box' }}
+            />
+        </div>
+    );
+}
+
+function RegInput({ label, type = 'text', value, onChange, required, placeholder, pattern, min, max }) {
+    return (
+        <div>
+            <label style={{ display: 'block', color: '#888', fontSize: '0.8rem', fontWeight: 600, marginBottom: '6px' }}>{label}</label>
+            <input type={type} value={value} required={required} placeholder={placeholder} pattern={pattern} min={min} max={max}
+                onChange={e => onChange(e.target.value)}
+                style={{ width: '100%', background: '#111', border: '1px solid #2a2a2a', borderRadius: '8px', padding: '10px 14px', color: '#fff', fontSize: '0.9rem', outline: 'none', boxSizing: 'border-box' }}
+            />
+        </div>
+    );
+}
+
+function RegTextarea({ label, value, onChange, required }) {
+    return (
+        <div>
+            <label style={{ display: 'block', color: '#888', fontSize: '0.8rem', fontWeight: 600, marginBottom: '6px' }}>{label}</label>
+            <textarea value={value} required={required} onChange={e => onChange(e.target.value)} rows={3}
+                style={{ width: '100%', background: '#111', border: '1px solid #2a2a2a', borderRadius: '8px', padding: '10px 14px', color: '#fff', fontSize: '0.9rem', outline: 'none', resize: 'vertical', boxSizing: 'border-box' }}
+            />
+        </div>
+    );
+}
+
+function RegSelect({ label, value, onChange, options }) {
+    return (
+        <div>
+            <label style={{ display: 'block', color: '#888', fontSize: '0.8rem', fontWeight: 600, marginBottom: '6px' }}>{label}</label>
+            <select value={value} onChange={e => onChange(e.target.value)}
+                style={{ width: '100%', background: '#111', border: '1px solid #2a2a2a', borderRadius: '8px', padding: '10px 14px', color: '#fff', fontSize: '0.9rem', outline: 'none', boxSizing: 'border-box' }}>
+                {options.map(o => <option key={o}>{o}</option>)}
+            </select>
+        </div>
+    );
+}
+
+// ── Style helpers ─────────────────────────────────────────────────────────────
+const primaryBtnStyle = {
+    display: 'flex', alignItems: 'center', gap: '7px',
+    background: '#ea5f07', color: '#fff', border: 'none',
+    borderRadius: '9px', padding: '10px 20px', fontWeight: 700,
+    fontSize: '0.88rem', cursor: 'pointer',
+};
+
+const iconBtnStyle = {
+    display: 'flex', alignItems: 'center', gap: '7px',
+    background: '#1a1a1a', color: '#888', border: '1px solid #2a2a2a',
+    borderRadius: '9px', padding: '10px 18px', fontWeight: 600,
+    fontSize: '0.88rem', cursor: 'pointer',
+};
+
+function btnStyle(bg, color, disabled = false) {
+    return {
+        background: bg, color, border: 'none', borderRadius: '9px',
+        padding: '11px 24px', fontWeight: 700, fontSize: '0.9rem',
+        cursor: disabled ? 'not-allowed' : 'pointer',
+        opacity: disabled ? 0.5 : 1,
+    };
 }

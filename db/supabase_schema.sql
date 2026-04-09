@@ -99,9 +99,24 @@ CREATE TABLE IF NOT EXISTS food_items (
     price NUMERIC(10, 2) NOT NULL,
     weight NUMERIC(10, 2) NOT NULL,
     nutrients JSONB NOT NULL,
+    is_available BOOLEAN NOT NULL DEFAULT true,
     created_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
-    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL
+    updated_at TIMESTAMP WITH TIME ZONE DEFAULT timezone('utc'::text, now()) NOT NULL,
+    UNIQUE(restaurant_id, name)
 );
+
+-- Migration: add is_available if it does not exist (idempotent)
+ALTER TABLE food_items ADD COLUMN IF NOT EXISTS is_available BOOLEAN NOT NULL DEFAULT true;
+
+-- Migration: enforce unique constraint if it doesn't already exist
+DO $$ BEGIN
+    ALTER TABLE food_items ADD CONSTRAINT unique_restaurant_item UNIQUE (restaurant_id, name);
+EXCEPTION
+    WHEN duplicate_table THEN null;
+    WHEN duplicate_object THEN null;
+    WHEN others THEN null;
+END $$;
+
 
 -- 5. ORDERS TABLE
 CREATE TABLE IF NOT EXISTS orders (

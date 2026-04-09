@@ -4,30 +4,21 @@ const supabase = require('../config/db');
 const { authenticateToken } = require('../middleware/authMiddleware');
 const { authorizeRole } = require('../middleware/roleMiddleware');
 
-// Customer Route: Place COD Order
+// ── Customer: Place COD Order ──────────────────────────────────────────────────
 router.post('/place', authenticateToken, authorizeRole('customer'), async (req, res) => {
     try {
         const customer_id = req.user.id;
         const { restaurant_id, items, total_amount } = req.body;
 
-        // items = [{food_item_id, quantity, price}]
-
         const { data: order, error: orderError } = await supabase
             .from('orders')
-            .insert([{
-                customer_id,
-                restaurant_id,
-                total_amount,
-                payment_type: 'COD',
-                status: 'placed'
-            }])
+            .insert([{ customer_id, restaurant_id, total_amount, payment_type: 'COD', status: 'placed' }])
             .select();
 
         if (orderError) throw orderError;
 
         const orderId = order[0].id;
 
-        // Insert mapping items into order_items
         const orderItemsPayload = items.map(item => ({
             order_id: orderId,
             food_item_id: item.food_item_id,
@@ -35,51 +26,163 @@ router.post('/place', authenticateToken, authorizeRole('customer'), async (req, 
             price: item.price
         }));
 
-        const { error: itemsError } = await supabase
-            .from('order_items')
-            .insert(orderItemsPayload);
+        const { error: itemsError } = await supabase.from('order_items').insert(orderItemsPayload);
+        if (itemsError) throw itemsError;
 
-        if (itemsError) {
-            // In production, transaction rollback would be utilized
-            throw itemsError;
-        }
-
-        res.status(201).json({
-            message: 'Order placed successfully.',
-            order_id: orderId,
-            status: 'placed'
-        });
-
+        res.status(201).json({ message: 'Order placed successfully.', order_id: orderId, status: 'placed' });
     } catch (error) {
         console.error('Order Error:', error.message);
         res.status(500).json({ error: 'Failed to place order.' });
     }
 });
 
-// Delivery Route: Update Order Status
+// ── Delivery: Update Order Status  ────────────────────────────────────────────
 router.patch('/:id/status', authenticateToken, authorizeRole('delivery'), async (req, res) => {
     try {
         const { id } = req.params;
-        const { status } = req.body; // e.g. 'picked', 'delivered'
+        const { status } = req.body;
 
         const { data, error } = await supabase
             .from('orders')
-            .update({ status })
+            .update({ status, updated_at: new Date().toISOString() })
             .eq('id', id)
             .select();
 
         if (error) throw error;
-
-        res.status(200).json({
-            message: 'Order status updated successfully.',
-            order_id: data[0].id,
-            new_status: data[0].status
-        });
+        res.status(200).json({ message: 'Order status updated.', order_id: data[0].id, new_status: data[0].status });
     } catch (err) {
         res.status(500).json({ error: 'Failed to update order status.' });
     }
 });
-// Customer Route: Get Previous Orders
+
+// ── Vendor: Get orders for vendor's restaurant (with items) ───────────────────
+router.get('/restaurant/:restaurantId', authenticateToken, authorizeRole('vendor'), async (req, res) => {
+    try {
+        const { restaurantId } = req.params;
+
+        // Verify this restaurant belongs to the vendor
+        const { data: rest, error: restErr } = await supabase
+            .from('restaurants')
+            .select('id, vendor_id')
+            .eq('id', restaurantId)
+            .single();
+
+        if (restErr || !rest) return res.status(404).json({ error: 'Restaurant not found.' });
+        if (rest.vendor_id !== req.user.id) return res.status(403).json({ error: 'Forbidden.' });
+
+        const { data, error } = await supabase
+            .from('orders')
+            .select(`
+                id, total_amount, status, payment_type, created_at, updated_at,
+                customer:users!customer_id(full_name, email, phone_number),
+                order_items(
+                    id, quantity, price,
+                    food_items(id, name, weight)
+                )
+            `)
+            .eq('restaurant_id', restaurantId)
+            .order('created_at', { ascending: false });
+
+        if (error) throw error;
+        res.status(200).json(data || []);
+    } catch (err) {
+        console.error('Vendor Orders Error:', err.message);
+        res.status(500).json({ error: 'Failed to fetch vendor orders.' });
+    }
+});
+
+// ── Vendor: Accept order (placed → confirmed) ─────────────────────────────────
+router.patch('/:id/accept', authenticateToken, authorizeRole('vendor'), async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        // Verify order belongs to vendor's restaurant
+        const { data: order, error: fetchErr } = await supabase
+            .from('orders')
+            .select('id, status, restaurant_id, restaurants!restaurant_id(vendor_id)')
+            .eq('id', id)
+            .single();
+
+        if (fetchErr || !order) return res.status(404).json({ error: 'Order not found.' });
+        if (order.restaurants?.vendor_id !== req.user.id) return res.status(403).json({ error: 'Forbidden.' });
+        if (order.status !== 'placed') return res.status(400).json({ error: `Order is already ${order.status}.` });
+
+        const { data, error } = await supabase
+            .from('orders')
+            .update({ status: 'confirmed', updated_at: new Date().toISOString() })
+            .eq('id', id)
+            .select();
+
+        if (error) throw error;
+        res.status(200).json({ message: 'Order accepted.', order_id: data[0].id, new_status: 'confirmed' });
+    } catch (err) {
+        console.error('Vendor Accept Error:', err.message);
+        res.status(500).json({ error: 'Failed to accept order.' });
+    }
+});
+
+// ── Vendor: Reject order (placed → preparing fallback: mark as custom status) ─
+router.patch('/:id/reject', authenticateToken, authorizeRole('vendor'), async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const { data: order, error: fetchErr } = await supabase
+            .from('orders')
+            .select('id, status, restaurant_id, restaurants!restaurant_id(vendor_id)')
+            .eq('id', id)
+            .single();
+
+        if (fetchErr || !order) return res.status(404).json({ error: 'Order not found.' });
+        if (order.restaurants?.vendor_id !== req.user.id) return res.status(403).json({ error: 'Forbidden.' });
+        if (order.status !== 'placed') return res.status(400).json({ error: `Cannot reject an order that is already ${order.status}.` });
+
+        // We store rejected as a note: set status back to 'placed' but flag it
+        // Since schema only has placed/confirmed/preparing/picked/delivered,
+        // we use 'preparing' as a "rejected by vendor" signal — or better: delete the order gracefully.
+        // Best practice: Add a vendor_note column. For now we mark as 'preparing' with a flag approach.
+        // Set status back to 'rejected' instead of deleting it, so Admin can see it
+        const { error: delErr } = await supabase
+            .from('orders')
+            .update({ status: 'rejected', updated_at: new Date().toISOString() })
+            .eq('id', id);
+        if (delErr) throw delErr;
+
+        res.status(200).json({ message: 'Order rejected.', order_id: id, new_status: 'rejected' });
+    } catch (err) {
+        console.error('Vendor Reject Error:', err.message);
+        res.status(500).json({ error: 'Failed to reject order.' });
+    }
+});
+
+// ── Vendor: Mark order as preparing ──────────────────────────────────────────
+router.patch('/:id/preparing', authenticateToken, authorizeRole('vendor'), async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        const { data: order, error: fetchErr } = await supabase
+            .from('orders')
+            .select('id, status, restaurant_id, restaurants!restaurant_id(vendor_id)')
+            .eq('id', id)
+            .single();
+
+        if (fetchErr || !order) return res.status(404).json({ error: 'Order not found.' });
+        if (order.restaurants?.vendor_id !== req.user.id) return res.status(403).json({ error: 'Forbidden.' });
+        if (order.status !== 'confirmed') return res.status(400).json({ error: 'Order must be confirmed first.' });
+
+        const { data, error } = await supabase
+            .from('orders')
+            .update({ status: 'preparing', updated_at: new Date().toISOString() })
+            .eq('id', id)
+            .select();
+
+        if (error) throw error;
+        res.status(200).json({ message: 'Order marked as preparing.', new_status: 'preparing' });
+    } catch (err) {
+        res.status(500).json({ error: 'Failed to update order.' });
+    }
+});
+
+// ── Customer: Get My Orders ────────────────────────────────────────────────────
 router.get('/user', authenticateToken, authorizeRole('customer'), async (req, res) => {
     try {
         const customer_id = req.user.id;
@@ -87,18 +190,14 @@ router.get('/user', authenticateToken, authorizeRole('customer'), async (req, re
             .from('orders')
             .select(`
                 id, total_amount, status, payment_type, created_at,
-                restaurants (name),
-                order_items (
-                    quantity, price,
-                    food_items (name)
-                )
+                restaurants(name),
+                order_items(quantity, price, food_items(name))
             `)
             .eq('customer_id', customer_id)
             .order('created_at', { ascending: false });
 
         if (error) throw error;
 
-        // Map data to friendly format
         const formattedOrders = data.map(order => ({
             id: order.id,
             total_amount: order.total_amount,

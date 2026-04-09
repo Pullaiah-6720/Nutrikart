@@ -53,12 +53,10 @@ export default function CustomerDashboard() {
         const fetchPopular = async () => {
             setLoadingPopular(true);
             try {
-                // We use search with a generic term to get popular items, or a dedicated endpoint if exists
-                // For now, let's just use 'a' to get some results or 'healthy'
-                const res = await fetch(`${VITE_API_BASE_URL}/food/search?query=healthy`);
+                const res = await fetch(`${VITE_API_BASE_URL}/food/popular`);
                 if (res.ok) {
                     const data = await res.json();
-                    setPopularDishes(data.dishes || []);
+                    setPopularDishes(Array.isArray(data) ? data : []);
                 }
             } catch (e) {
                 console.error("Failed to fetch popular dishes", e);
@@ -111,7 +109,7 @@ export default function CustomerDashboard() {
             setIsLoading(true);
             try {
                 const token = localStorage.getItem('nutrikart_token') || localStorage.getItem('nutrikart_bypassed_user');
-                const resData = await fetch(`${VITE_API_BASE_URL}/restaurants`, {
+                const resData = await fetch(`${VITE_API_BASE_URL}/food/restaurants`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
 
@@ -119,19 +117,12 @@ export default function CustomerDashboard() {
                     const data = await resData.json();
                     setRestaurants(data.restaurants || data || []);
                 } else {
-                    setRestaurants([
-                        { id: "mock-1", name: "Biryani House", cuisine_type: "Indian • Hyderabadi • Mughlai", restaurant_img_url: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=500&q=80", rating: "4.9", review_count: 456, tags: ["Non-Veg"] },
-                        { id: "mock-2", name: "Green Leaf Restaurant", cuisine_type: "Indian", restaurant_img_url: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=500&q=80", rating: "4.9", review_count: 287, tags: ["Vegan"] },
-                        { id: "mock-3", name: "Tulsi Pure Veg Restaurant", cuisine_type: "Indian • South Indian • North Indian", restaurant_img_url: "https://images.unsplash.com/photo-1552566626-52f8b828add9?w=500&q=80", rating: "4.8", review_count: 389, tags: ["Vegetarian"] }
-                    ]);
+                    console.error('Failed to fetch restaurants, status:', resData.status);
+                    setRestaurants([]);
                 }
             } catch (err) {
-                console.error("Error fetching restaurants", err);
-                setRestaurants([
-                    { id: "mock-1", name: "Biryani House", cuisine_type: "Indian • Hyderabadi • Mughlai", restaurant_img_url: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=500&q=80", rating: "4.9", review_count: 456, tags: ["Non-Veg"] },
-                    { id: "mock-2", name: "Green Leaf Restaurant", cuisine_type: "Indian", restaurant_img_url: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=500&q=80", rating: "4.9", review_count: 287, tags: ["Vegan"] },
-                    { id: "mock-3", name: "Tulsi Pure Veg Restaurant", cuisine_type: "Indian • South Indian • North Indian", restaurant_img_url: "https://images.unsplash.com/photo-1552566626-52f8b828add9?w=500&q=80", rating: "4.8", review_count: 389, tags: ["Vegetarian"] }
-                ]);
+                console.error('Error fetching restaurants', err);
+                setRestaurants([]);
             } finally {
                 setIsLoading(false);
             }
@@ -144,17 +135,16 @@ export default function CustomerDashboard() {
         if (shouldClearCart) setCart([]);
         try {
             const token = localStorage.getItem('nutrikart_token') || localStorage.getItem('nutrikart_bypassed_user');
-            const res = await fetch(`${VITE_API_BASE_URL}/food/menu/${restaurantId}`, {
+            const res = await fetch(`${VITE_API_BASE_URL}/food/restaurants/${restaurantId}/menu`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
 
             if (res.ok) {
                 const data = await res.json();
-                setMenuItems(data.data || []);
+                setMenuItems(Array.isArray(data) ? data : (data.data || []));
             } else {
-                setMenuItems([
-                    { id: 'f-1', name: 'Grilled Paneer Bowl', description: 'High protein grilled paneer with quinoa.', price: 299, image_url: 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500', nutrients: { calories: 350, protein: 30, carbs: 15, fat: 10, fiber: 5 }, tags: ['High Protein', 'Vegetarian'] }
-                ]);
+                console.error('Failed to fetch menu, status:', res.status);
+                setMenuItems([]);
             }
         } catch (err) {
             console.error(err);
@@ -247,14 +237,14 @@ export default function CustomerDashboard() {
 
     const addToCart = (item) => {
         if (!user) {
-            localStorage.setItem('nutrikart_pending_cart_item', JSON.stringify({ ...item, restaurantId: selectedRestaurant?.id || item.restaurantId, restaurantName: selectedRestaurant?.name || item.restaurantName }));
+            localStorage.setItem('nutrikart_pending_cart_item', JSON.stringify({ ...item, restaurantId: selectedRestaurant?.id || item.restaurantId || item.restaurant_id, restaurantName: selectedRestaurant?.name || item.restaurantName }));
             toast.error('Please login to add items to your cart.');
             navigate('/login');
             return;
         }
 
         setCart(prev => {
-            const rId = selectedRestaurant ? selectedRestaurant.id : (item.restaurantId || 'generic-vendor');
+            const rId = selectedRestaurant ? selectedRestaurant.id : (item.restaurantId || item.restaurant_id || 'generic-vendor');
             const rName = selectedRestaurant ? selectedRestaurant.name : (item.restaurantName || 'Direct Vendor Dish');
             const existing = prev.find(i => i.id === item.id && i.restaurantId === rId);
             if (existing) {
@@ -262,14 +252,14 @@ export default function CustomerDashboard() {
                 return prev.map(i => (i.id === item.id && i.restaurantId === rId) ? { ...i, qty: i.qty + 1 } : i);
             }
             toast.success(`${item.name || 'Item'} added to cart!`);
-            return [...prev, { ...item, qty: 1, restaurantId: rId, restaurantName: rName }];
+            return [...prev, { ...item, qty: 1, restaurantId: rId, restaurantName: rName, restaurant_id: rId }];
         });
     };
 
     const updateQty = (id, delta, restaurantId) => {
         setCart(prev => {
             const updated = prev.map(item => {
-                if (item.id === id && item.restaurantId === restaurantId) {
+                if (item.id === id && (item.restaurantId === restaurantId || item.restaurant_id === restaurantId)) {
                     return { ...item, qty: item.qty + delta };
                 }
                 return item;
@@ -295,7 +285,7 @@ export default function CustomerDashboard() {
         try {
             const token = localStorage.getItem('nutrikart_token') || localStorage.getItem('nutrikart_bypassed_user');
             const cartByRestaurant = cart.reduce((acc, item) => {
-                const rid = item.restaurantId || 'rid123';
+                const rid = item.restaurantId || item.restaurant_id || 'rid123';
                 if (!acc[rid]) acc[rid] = { items: [], total: 0 };
                 acc[rid].items.push({ food_item_id: item.id, quantity: item.qty, price: item.price });
                 acc[rid].total += item.price * item.qty;
@@ -304,11 +294,14 @@ export default function CustomerDashboard() {
 
             const orderPromises = Object.keys(cartByRestaurant).map(async (rid) => {
                 const orderData = { restaurant_id: rid, total_amount: cartByRestaurant[rid].total, payment_type: 'COD', items: cartByRestaurant[rid].items };
-                return fetch(`${VITE_API_BASE_URL}/orders/place`, {
+                const res = await fetch(`${VITE_API_BASE_URL}/orders/place`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
                     body: JSON.stringify(orderData)
                 });
+                const data = await res.json();
+                if (!res.ok) throw new Error(data.error || 'Failed to place one or more orders');
+                return data;
             });
 
             await Promise.all(orderPromises);
@@ -659,99 +652,131 @@ export default function CustomerDashboard() {
                         </div>
 
                         {/* 2️⃣ Popular Dishes */}
-                        <div className="mb-14 min-h-[50vh]">
+                        <div className="mb-14">
                             <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
-                                <div className="flex items-center gap-2">
+                                <div className="flex items-center gap-3">
                                     <Flame className="w-7 h-7 text-[#ea5f07]" strokeWidth={2.5} />
-                                    <h2 className="text-[1.65rem] font-bold text-[#111827]">Popular Dishes</h2>
+                                    <div>
+                                        <h2 className="text-[1.65rem] font-bold text-[#111827] leading-tight">Popular Dishes</h2>
+                                        <p className="text-sm text-gray-500 font-medium">Top 10 most-ordered dishes across all restaurants</p>
+                                    </div>
+                                </div>
+                                <div className="flex items-center gap-3">
+                                    <div className="flex items-center gap-2 text-gray-500 text-sm font-semibold">
+                                        <Filter className="w-4 h-4" />
+                                        <select value={popularDishSort} onChange={(e) => setPopularDishSort(e.target.value)} className="bg-gray-100 border-0 text-gray-700 rounded-lg px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-orange-300 cursor-pointer font-semibold">
+                                            <option>Default (Most Popular)</option>
+                                            <option>Price: Low to High</option>
+                                            <option>Price: High to Low</option>
+                                        </select>
+                                    </div>
+                                    <select value={popularDishFilter} onChange={(e) => setPopularDishFilter(e.target.value)} className="bg-gray-100 border-0 text-gray-700 rounded-lg px-3 py-1.5 text-sm outline-none focus:ring-2 focus:ring-orange-300 cursor-pointer font-semibold">
+                                        <option>All Items</option>
+                                        <option>Veg Only</option>
+                                        <option>Non-Veg Only</option>
+                                        <option>High Protein</option>
+                                        <option>Low Calorie</option>
+                                    </select>
                                 </div>
                             </div>
 
                             {loadingPopular ? (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                                    {[1, 2, 3, 4].map(n => <div key={n} className="animate-pulse h-64 bg-gray-200 rounded-2xl"></div>)}
+                                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-5">
+                                    {[1,2,3,4,5,6,7,8,9,10].map(n => (
+                                        <div key={n} className="animate-pulse rounded-2xl overflow-hidden">
+                                            <div className="h-44 bg-gray-200"></div>
+                                            <div className="p-3 bg-white space-y-2">
+                                                <div className="h-4 bg-gray-200 rounded w-3/4"></div>
+                                                <div className="h-3 bg-gray-100 rounded w-1/2"></div>
+                                            </div>
+                                        </div>
+                                    ))}
                                 </div>
                             ) : popularDishes.length === 0 ? (
-                                <div className="text-center py-10 bg-white rounded-2xl border border-gray-100">
-                                    <p className="text-gray-500 font-medium">No popular dishes found at the moment.</p>
+                                <div className="text-center py-14 bg-white rounded-2xl border border-gray-100">
+                                    <Flame className="w-10 h-10 text-gray-200 mx-auto mb-3" />
+                                    <p className="text-gray-500 font-semibold">No popular dishes found at the moment.</p>
+                                    <p className="text-sm text-gray-400 mt-1">Check back soon – our chefs are cooking!</p>
                                 </div>
                             ) : (
-                                <div>
-                                    {/* Filter Bar */}
-                                    <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-4 mb-8 flex flex-col md:flex-row gap-4 items-center">
-                                        <div className="flex items-center gap-2 text-gray-500 text-sm font-semibold shrink-0">
-                                            <Filter className="w-4 h-4" /> Filter Dishes
-                                        </div>
-                                        <div className="flex-1 w-full grid grid-cols-1 md:grid-cols-2 gap-4">
-                                            <div>
-                                                <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1 block">Sort by Price</label>
-                                                <select value={popularDishSort} onChange={(e) => setPopularDishSort(e.target.value)} className="w-full bg-gray-50 border border-gray-200 text-gray-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-orange-400 transition-colors cursor-pointer">
-                                                    <option>Default (Most Popular)</option>
-                                                    <option>Price: Low to High</option>
-                                                    <option>Price: High to Low</option>
-                                                </select>
-                                            </div>
-                                            <div>
-                                                <label className="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-1 block">Nutrition Filter</label>
-                                                <select value={popularDishFilter} onChange={(e) => setPopularDishFilter(e.target.value)} className="w-full bg-gray-50 border border-gray-200 text-gray-700 rounded-lg px-3 py-2 text-sm outline-none focus:border-orange-400 transition-colors cursor-pointer">
-                                                    <option>All Items</option>
-                                                    <option>High Protein</option>
-                                                    <option>Low Calorie</option>
-                                                    <option>Vegan Only</option>
-                                                </select>
-                                            </div>
-                                        </div>
-                                    </div>
-
-                                    {/* Dishes Grid */}
-                                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                                        {popularDishes
-                                            .filter(dish => {
-                                                if (popularDishFilter === 'High Protein') return (dish.nutrients?.protein || 0) >= 20;
-                                                if (popularDishFilter === 'Low Calorie') return (dish.nutrients?.calories || 9999) <= 300;
-                                                if (popularDishFilter === 'Vegan Only') return dish.tags?.includes('Vegan');
-                                                return true;
-                                            })
-                                            .sort((a, b) => {
-                                                if (popularDishSort === 'Price: Low to High') return a.price - b.price;
-                                                if (popularDishSort === 'Price: High to Low') return b.price - a.price;
-                                                return 0;
-                                            })
-                                            .map((dish) => (
-                                                <div key={dish.id} onClick={() => navigate(`/dish/${dish.id}`, { state: { dish } })} className="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col group cursor-pointer">
-                                                    <div className="relative h-48 w-full shrink-0 overflow-hidden">
-                                                        <img src={dish.image_url} alt={dish.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                                                        <div className={`absolute top-3 right-3 px-2 py-1 rounded text-xs font-bold text-white shadow-md flex items-center gap-1.5 ${dish.tags?.includes('Vegetarian') || dish.tags?.includes('Vegan') ? 'bg-green-600' : 'bg-red-500'}`}>
-                                                            <div className="flex items-center justify-center w-3 h-3 bg-white rounded-sm border border-current">
-                                                                <span className={`w-1.5 h-1.5 rounded-full ${dish.tags?.includes('Vegetarian') || dish.tags?.includes('Vegan') ? 'bg-green-600' : 'bg-red-500'}`}></span>
+                                <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-5">
+                                    {popularDishes
+                                        .filter(dish => {
+                                            if (popularDishFilter === 'Veg Only') return dish.non_veg === false;
+                                            if (popularDishFilter === 'Non-Veg Only') return dish.non_veg === true;
+                                            if (popularDishFilter === 'High Protein') return (dish.nutrients?.protein || 0) >= 20;
+                                            if (popularDishFilter === 'Low Calorie') return (dish.nutrients?.calories || 9999) <= 400;
+                                            return true;
+                                        })
+                                        .sort((a, b) => {
+                                            if (popularDishSort === 'Price: Low to High') return a.price - b.price;
+                                            if (popularDishSort === 'Price: High to Low') return b.price - a.price;
+                                            return 0;
+                                        })
+                                        .map((dish, idx) => {
+                                            const isVeg = dish.non_veg === false;
+                                            return (
+                                                <div
+                                                    key={dish.id}
+                                                    onClick={() => navigate(`/dish/${dish.id}`, { state: { dish } })}
+                                                    className="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col group cursor-pointer"
+                                                >
+                                                    {/* Image */}
+                                                    <div className="relative h-44 w-full shrink-0 overflow-hidden">
+                                                        <img
+                                                            src={dish.image_url}
+                                                            alt={dish.name}
+                                                            className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                                                            onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500'; }}
+                                                        />
+                                                        {/* Veg/Non-Veg badge */}
+                                                        <div className={`absolute top-2 right-2 flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-bold text-white shadow-md ${
+                                                            isVeg ? 'bg-green-600' : 'bg-red-500'
+                                                        }`}>
+                                                            <div className="w-2.5 h-2.5 bg-white rounded-sm border border-current flex items-center justify-center">
+                                                                <span className={`w-1.5 h-1.5 rounded-full ${isVeg ? 'bg-green-600' : 'bg-red-500'}`}></span>
                                                             </div>
-                                                            {dish.tags?.includes('Vegetarian') || dish.tags?.includes('Vegan') ? 'Veg' : 'Non-Veg'}
+                                                            {isVeg ? 'Veg' : 'Non-Veg'}
                                                         </div>
                                                     </div>
-                                                    <div className="p-4 flex-1 flex flex-col">
-                                                        <h3 className="text-[17px] font-bold text-gray-900 mb-0.5">{dish.name}</h3>
-                                                        <p className="text-gray-500 text-xs font-medium mb-3">{dish.restaurantName}</p>
-                                                        <div className="flex gap-4 mb-4 mt-auto">
-                                                            <div className="flex flex-col">
-                                                                <span className="text-[10px] uppercase text-gray-400 font-bold">Cal</span>
-                                                                <span className="text-sm font-black text-orange-500">{dish.nutrients?.calories || 'N/A'}</span>
-                                                            </div>
-                                                            <div className="flex flex-col">
-                                                                <span className="text-[10px] uppercase text-gray-400 font-bold">Protein</span>
-                                                                <span className="text-sm font-black text-orange-500">{dish.nutrients?.protein != null ? `${dish.nutrients.protein}g` : 'N/A'}</span>
-                                                            </div>
+
+                                                    {/* Info */}
+                                                    <div className="p-3 flex-1 flex flex-col">
+                                                        <h3 className="text-[13px] font-bold text-gray-900 leading-snug mb-0.5 line-clamp-2">{dish.name}</h3>
+                                                        <p className="text-gray-400 text-[11px] font-medium mb-2 truncate">{dish.restaurantName}</p>
+
+                                                        {/* Nutrition pills */}
+                                                        <div className="flex gap-1.5 mb-3 flex-wrap">
+                                                            <span className="text-[10px] bg-orange-50 text-orange-600 px-1.5 py-0.5 rounded font-bold">
+                                                                {dish.nutrients?.calories}cal
+                                                            </span>
+                                                            <span className="text-[10px] bg-blue-50 text-blue-600 px-1.5 py-0.5 rounded font-bold">
+                                                                {dish.nutrients?.protein}g protein
+                                                            </span>
                                                         </div>
-                                                        <div className="flex items-center justify-between border-t border-gray-50 pt-3">
-                                                            <span className="text-[20px] font-black text-gray-900">₹{dish.price}</span>
-                                                            <button onClick={(e) => { e.stopPropagation(); addToCart(dish); }} className="bg-orange-600 text-white px-4 py-1.5 rounded-lg text-sm font-bold flex items-center gap-1.5 hover:bg-orange-700 transition-colors shadow-sm shadow-orange-500/30">
-                                                                <Plus size={14} strokeWidth={3} /> Add
+
+                                                        {/* Restaurants count */}
+                                                        {dish.restaurant_count > 1 && (
+                                                            <p className="text-[10px] text-gray-400 mb-2">
+                                                                🏪 Available at <span className="font-bold text-gray-600">{dish.restaurant_count}</span> restaurants
+                                                            </p>
+                                                        )}
+
+                                                        {/* Price + Add */}
+                                                        <div className="flex items-center justify-between border-t border-gray-50 pt-2 mt-auto">
+                                                            <span className="text-[17px] font-black text-gray-900">₹{dish.price}</span>
+                                                            <button
+                                                                onClick={(e) => { e.stopPropagation(); addToCart(dish); }}
+                                                                className="bg-[#ea5f07] text-white px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1 hover:bg-orange-700 transition-colors shadow-sm shadow-orange-400/30"
+                                                            >
+                                                                <Plus size={12} strokeWidth={3} /> Add
                                                             </button>
                                                         </div>
                                                     </div>
                                                 </div>
-                                            ))
-                                        }
-                                    </div>
+                                            );
+                                        })
+                                    }
                                 </div>
                             )}
                         </div>
@@ -890,7 +915,7 @@ export default function CustomerDashboard() {
                                         {menuItems.map(item => (
                                             <div key={item.id} onClick={() => navigate(`/dish/${item.id}`, { state: { dish: { ...item, restaurantId: selectedRestaurant.id, restaurantName: selectedRestaurant.name } } })} className="bg-white rounded-xl overflow-hidden shadow-sm border border-gray-100 hover:shadow-md transition-shadow flex flex-col cursor-pointer">
                                                 <div className="relative h-[220px] w-full shrink-0">
-                                                    <img src={item.image_url || `https://source.unsplash.com/400x400/?food,healthy&sig=${item.id}`} alt={item.name} className="w-full h-full object-cover" />
+                                                    <img src={item.image_url || item.nutrients?.image_url || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500'} alt={item.name} className="w-full h-full object-cover" />
                                                 </div>
                                                 <div className="p-4 flex-1 flex flex-col">
                                                     <h3 className="text-[17px] font-bold text-[#111827] mb-1.5">{item.name}</h3>

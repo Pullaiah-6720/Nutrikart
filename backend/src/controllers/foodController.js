@@ -57,7 +57,8 @@ exports.getFoodItemsByRestaurant = async (req, res) => {
         const { data, error } = await supabase
             .from('food_items')
             .select('*')
-            .eq('restaurant_id', restaurant_id);
+            .eq('restaurant_id', restaurant_id)
+            .eq('is_available', true);
 
         if (error) throw error;
 
@@ -78,8 +79,9 @@ exports.globalSearch = async (req, res) => {
             .from('food_items')
             .select(`
                 *,
-                restaurant:restaurants(name, restaurant_img_url)
+                restaurant:restaurants(name, restaurant_logo)
             `)
+            .eq('is_available', true)
             .ilike('name', `%${query}%`)
             .limit(10);
 
@@ -96,13 +98,18 @@ exports.globalSearch = async (req, res) => {
         // Map dishes to format expected by UI if needed
         const formattedDishes = (dishes || []).map(d => ({
             ...d,
-            image_url: d.image_url || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500',
+            image_url: d.nutrients?.image_url || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500',
             restaurantName: d.restaurant?.name || 'Unknown Restaurant'
+        }));
+
+        const formattedAuth = (restaurants || []).map(r => ({
+            ...r,
+            restaurant_img_url: r.restaurant_logo || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=500'
         }));
 
         res.status(200).json({
             dishes: formattedDishes,
-            restaurants: restaurants || []
+            restaurants: formattedAuth
         });
 
     } catch (error) {
@@ -111,6 +118,67 @@ exports.globalSearch = async (req, res) => {
     }
 };
 
+// The canonical list of popular dish names (ordered by popularity rank)
+const POPULAR_DISH_NAMES = [
+    'Hyderabadi Chicken Dum Biryani',
+    'Chicken 65 Biryani',
+    'Mutton Dum Biryani',
+    'Chicken Boneless Biryani',
+    'Chicken 65',
+    'Chicken Majestic',
+    'Chicken Tandoori',
+    'Chilli Chicken',
+    'Paneer Butter Masala',
+    'Double Ka Meetha'
+];
+
+exports.getPopularDishes = async (req, res) => {
+    try {
+        // For each popular dish, get one representative record (from a random restaurant)
+        // Fetch all matching available food_items for these names
+        const { data: allItems, error } = await supabase
+            .from('food_items')
+            .select(`
+                *,
+                restaurant:restaurants(id, name, restaurant_logo)
+            `)
+            .in('name', POPULAR_DISH_NAMES)
+            .eq('is_available', true);
+
+        if (error) throw error;
+
+        // Group by dish name, then pick one random restaurant per dish
+        const grouped = {};
+        for (const item of (allItems || [])) {
+            if (!grouped[item.name]) grouped[item.name] = [];
+            grouped[item.name].push(item);
+        }
+
+        // Return dishes in the canonical popularity order, one per dish (random restaurant)
+        const popularDishes = POPULAR_DISH_NAMES
+            .filter(name => grouped[name]?.length > 0)
+            .map(name => {
+                const candidates = grouped[name];
+                // Pick a random one
+                const picked = candidates[Math.floor(Math.random() * candidates.length)];
+                return {
+                    ...picked,
+                    image_url: picked.nutrients?.image_url || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500',
+                    restaurantName: picked.restaurant?.name || 'Unknown Restaurant',
+                    // Extract non_veg flag from nutrients JSONB
+                    non_veg: picked.nutrients?.non_veg ?? true,
+                    tags: picked.nutrients?.non_veg === false ? ['Vegetarian'] : ['Non-Veg'],
+                    // How many restaurants serve this dish
+                    restaurant_count: candidates.length
+                };
+            });
+
+        res.status(200).json(popularDishes);
+    } catch (error) {
+        console.error('Popular dishes error:', error);
+        res.status(500).json({ error: 'Failed to fetch popular dishes.' });
+    }
+};
 exports.getFoodItemById = async (req, res) => {
     try {
         const { id } = req.params;
@@ -119,7 +187,7 @@ exports.getFoodItemById = async (req, res) => {
             .from('food_items')
             .select(`
                 *,
-                restaurant:restaurants(name, restaurant_img_url)
+                restaurant:restaurants(name, restaurant_logo)
             `)
             .eq('id', id)
             .single();

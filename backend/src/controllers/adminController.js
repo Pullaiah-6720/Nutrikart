@@ -134,7 +134,15 @@ exports.getAllOrders = async (req, res) => {
     try {
         const { data, error } = await supabase
             .from('orders')
-            .select(`*, user:users(full_name, email), restaurant:restaurants(name)`)
+            .select(`
+                *,
+                user:users!customer_id(full_name, email, phone_number),
+                restaurant:restaurants(name),
+                order_items(
+                    id, quantity, price,
+                    food_items(name, weight)
+                )
+            `)
             .order('created_at', { ascending: false });
         if (error) throw error;
         res.status(200).json(data);
@@ -153,6 +161,17 @@ exports.getAllDishes = async (req, res) => {
         res.status(200).json(data);
     } catch (error) {
         res.status(500).json({ error: 'Failed to fetch dishes.' });
+    }
+};
+
+exports.deleteOrder = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { error } = await supabase.from('orders').delete().eq('id', id);
+        if (error) throw error;
+        res.status(200).json({ message: 'Order deleted successfully.' });
+    } catch (error) {
+        res.status(500).json({ error: 'Failed to delete order.' });
     }
 };
 

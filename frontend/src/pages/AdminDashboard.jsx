@@ -91,8 +91,17 @@ export default function AdminDashboard() {
             const token = await getAuthToken();
             const res = await fetch(`${VITE_API_BASE_URL}/admin/orders`, { headers: { 'Authorization': `Bearer ${token}` } });
             const data = await res.json();
-            setOrders(data || []);
+            setOrders(Array.isArray(data) ? data : []);
         } catch (err) { console.error('Failed to fetch orders', err); }
+    };
+
+    const statusMeta = {
+        placed:    { bg: '#fffbeb', text: '#92400e', dot: '#f59e0b', label: 'New Order' },
+        confirmed: { bg: '#eff6ff', text: '#1e40af', dot: '#3b82f6', label: 'Confirmed' },
+        preparing: { bg: '#fff7ed', text: '#9a3412', dot: '#ea580c', label: 'Preparing' },
+        picked:    { bg: '#f0fdf4', text: '#14532d', dot: '#22c55e', label: 'Picked Up' },
+        delivered: { bg: '#f0fdf4', text: '#14532d', dot: '#16a34a', label: 'Delivered' },
+        rejected:  { bg: '#fef2f2', text: '#991b1b', dot: '#ef4444', label: 'Rejected' },
     };
 
     const fetchDishes = async () => {
@@ -137,6 +146,22 @@ export default function AdminDashboard() {
         } catch (err) {
             alert(err.message);
         }
+    };
+
+    const handleDeleteOrder = async (id) => {
+        if (!window.confirm('Are you sure you want to permanently delete this order?')) return;
+        try {
+            const token = await getAuthToken();
+            const res = await fetch(`${VITE_API_BASE_URL}/admin/orders/${id}`, {
+                method: 'DELETE',
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            if (res.ok) {
+                setOrders(orders.filter(o => o.id !== id));
+            } else {
+                console.error('Failed to delete order');
+            }
+        } catch (err) { console.error('Error deleting order', err); }
     };
 
     const handleDeleteUser = async (id) => {
@@ -373,36 +398,73 @@ export default function AdminDashboard() {
             )}
 
             {activeTab === 'orders' && (
-                <div className="glass-panel" style={{ padding: '20px', overflowX: 'auto' }}>
-                    <h2 style={{ marginBottom: '20px', color: 'var(--primary)' }}>Platform Orders</h2>
-                    <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left' }}>
-                        <thead>
-                            <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
-                                <th style={{ padding: '10px' }}>Order ID</th>
-                                <th style={{ padding: '10px' }}>Customer</th>
-                                <th style={{ padding: '10px' }}>Restaurant</th>
-                                <th style={{ padding: '10px' }}>Total Amount</th>
-                                <th style={{ padding: '10px' }}>Status</th>
-                                <th style={{ padding: '10px' }}>Date</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {orders.length > 0 ? orders.map(ord => (
-                                <tr key={ord.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-                                    <td style={{ padding: '10px' }}>{ord.id.slice(0, 8)}...</td>
-                                    <td style={{ padding: '10px' }}>{ord.user?.full_name || 'N/A'}</td>
-                                    <td style={{ padding: '10px' }}>{ord.restaurant?.name || 'N/A'}</td>
-                                    <td style={{ padding: '10px' }}>₹{ord.total_amount}</td>
-                                    <td style={{ padding: '10px' }}>{ord.status}</td>
-                                    <td style={{ padding: '10px' }}>{new Date(ord.created_at).toLocaleString()}</td>
-                                </tr>
-                            )) : (
-                                <tr>
-                                    <td colSpan="6" style={{ padding: '20px', textAlign: 'center', color: 'var(--text-secondary)' }}>No orders found.</td>
-                                </tr>
-                            )}
-                        </tbody>
-                    </table>
+                <div className="glass-panel" style={{ padding: '20px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px', flexWrap: 'wrap', gap: '10px' }}>
+                        <h2 style={{ margin: 0, color: 'var(--primary)' }}>Platform Orders</h2>
+                        <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap' }}>
+                            {['placed','confirmed','preparing','picked','delivered','rejected'].map(s => {
+                                const cnt = orders.filter(o => o.status === s).length;
+                                const m = statusMeta[s];
+                                return cnt > 0 ? (
+                                    <span key={s} style={{ padding: '4px 12px', borderRadius: '20px', fontSize: '0.78rem', fontWeight: 700, background: m.bg, color: m.text, display: 'flex', alignItems: 'center', gap: '5px' }}>
+                                        <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: m.dot, display: 'inline-block' }} />
+                                        {m.label}: {cnt}
+                                    </span>
+                                ) : null;
+                            })}
+                        </div>
+                    </div>
+                    {orders.length === 0 ? (
+                        <p style={{ textAlign: 'center', color: 'var(--text-secondary)', padding: '40px 0' }}>No orders found.</p>
+                    ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
+                            {orders.map(ord => {
+                                const sc = statusMeta[ord.status] || statusMeta.placed;
+                                return (
+                                    <div key={ord.id} style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '12px', padding: '18px 22px' }}>
+                                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
+                                            <div>
+                                                <span style={{ fontWeight: 700, fontSize: '0.95rem', color: '#fff' }}>Order #{ord.id?.slice(-6).toUpperCase()}</span>
+                                                <span style={{ color: '#555', fontSize: '0.8rem', marginLeft: '10px' }}>
+                                                    {new Date(ord.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' })}
+                                                </span>
+                                            </div>
+                                            <span style={{ padding: '4px 12px', borderRadius: '20px', fontSize: '0.78rem', fontWeight: 700, background: sc.bg, color: sc.text, display: 'flex', alignItems: 'center', gap: '5px' }}>
+                                                <span style={{ width: '7px', height: '7px', borderRadius: '50%', background: sc.dot, display: 'inline-block' }} />
+                                                {sc.label}
+                                            </span>
+                                        </div>
+                                        <div style={{ display: 'flex', gap: '24px', marginBottom: '12px', flexWrap: 'wrap' }}>
+                                            <span style={{ fontSize: '0.85rem', color: '#aaa' }}>👤 <strong style={{ color: '#ddd' }}>{ord.user?.full_name || ord.customer?.full_name || 'N/A'}</strong></span>
+                                            <span style={{ fontSize: '0.85rem', color: '#aaa' }}>🏪 <strong style={{ color: '#ddd' }}>{ord.restaurant?.name || 'N/A'}</strong></span>
+                                            <span style={{ fontSize: '0.85rem', color: '#aaa' }}>💳 {ord.payment_type || 'COD'}</span>
+                                        </div>
+                                        {ord.order_items && ord.order_items.length > 0 && (
+                                            <div style={{ marginBottom: '12px' }}>
+                                                <div style={{ fontSize: '0.75rem', color: '#555', fontWeight: 700, textTransform: 'uppercase', marginBottom: '6px', letterSpacing: '0.05em' }}>Items</div>
+                                                <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
+                                                    {ord.order_items.map((oi, idx) => (
+                                                        <div key={idx} style={{ display: 'flex', justifyContent: 'space-between', padding: '5px 10px', background: 'rgba(255,255,255,0.04)', borderRadius: '6px' }}>
+                                                            <span style={{ fontSize: '0.84rem', color: '#ccc' }}>
+                                                                <span style={{ color: 'var(--primary)', fontWeight: 700 }}>×{oi.quantity}</span> {oi.food_items?.name || 'Item'}
+                                                            </span>
+                                                            <span style={{ fontSize: '0.84rem', color: '#fff', fontWeight: 600 }}>₹{(oi.price * oi.quantity).toFixed(2)}</span>
+                                                        </div>
+                                                    ))}
+                                                </div>
+                                            </div>
+                                        )}
+                                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                            <button onClick={() => handleDeleteOrder(ord.id)} style={{ background: 'transparent', border: '1px solid rgba(239, 68, 68, 0.3)', color: '#ef4444', padding: '6px 12px', borderRadius: '6px', fontSize: '0.8rem', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                                                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18"></path><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"></path><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"></path></svg> Delete Order
+                                            </button>
+                                            <span style={{ fontWeight: 800, fontSize: '1.05rem', color: 'var(--primary)' }}>Total: ₹{Number(ord.total_amount || 0).toFixed(2)}</span>
+                                        </div>
+                                    </div>
+                                );
+                            })}
+                        </div>
+                    )}
                 </div>
             )}
 
