@@ -266,6 +266,7 @@ export default function AdminDashboard() {
                                 <thead>
                                     <tr style={{ borderBottom: '1px solid rgba(255,255,255,0.1)' }}>
                                         <th style={{ padding: '10px' }}>Restaurant Name</th>
+                                        <th style={{ padding: '10px' }}>Location</th>
                                         <th style={{ padding: '10px' }}>Vendor Name</th>
                                         <th style={{ padding: '10px' }}>FSSAI Number</th>
                                         <th style={{ padding: '10px' }}>Submitted Date</th>
@@ -277,6 +278,7 @@ export default function AdminDashboard() {
                                     {restaurants.map(rest => (
                                         <tr key={rest.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
                                             <td style={{ padding: '10px', fontWeight: 'bold' }}>{rest.name}</td>
+                                            <td style={{ padding: '10px' }}>{rest.address || 'Hyderabad'}</td>
                                             <td style={{ padding: '10px' }}>{rest.owner_name}</td>
                                             <td style={{ padding: '10px' }}>{rest.fssai_number}</td>
                                             <td style={{ padding: '10px' }}>{new Date(rest.created_at).toLocaleDateString()}</td>

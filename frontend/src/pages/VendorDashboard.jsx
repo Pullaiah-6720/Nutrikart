@@ -393,7 +393,7 @@ export default function VendorDashboard() {
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                             <div style={{ width: '8px', height: '8px', borderRadius: '50%', background: isApproved ? '#22c55e' : '#f59e0b' }} />
                             <span style={{ color: '#888', fontSize: '0.85rem' }}>
-                                {restaurant.name} &nbsp;·&nbsp;
+                                {restaurant.name} — {restaurant.address || 'Hyderabad'} &nbsp;·&nbsp;
                                 <span style={{ color: isApproved ? '#22c55e' : '#f59e0b', fontWeight: 600, textTransform: 'capitalize' }}>
                                     {restaurant.status}
                                 </span>

@@ -62,7 +62,13 @@ exports.getFoodItemsByRestaurant = async (req, res) => {
 
         if (error) throw error;
 
-        res.status(200).json(data);
+        const formattedMenu = (data || []).map(d => ({
+            ...d,
+            non_veg: d.nutrients?.non_veg !== undefined ? d.nutrients.non_veg : 1,
+            tags: d.nutrients?.non_veg === 0 ? ['Vegetarian'] : ['Non-Veg']
+        }));
+
+        res.status(200).json(formattedMenu);
     } catch (error) {
         res.status(500).json({ error: 'Failed to retrieve food items.' });
     }
@@ -79,7 +85,7 @@ exports.globalSearch = async (req, res) => {
             .from('food_items')
             .select(`
                 *,
-                restaurant:restaurants(name, restaurant_logo)
+                restaurant:restaurants(name, restaurant_logo, address)
             `)
             .eq('is_available', true)
             .ilike('name', `%${query}%`)
@@ -99,7 +105,10 @@ exports.globalSearch = async (req, res) => {
         const formattedDishes = (dishes || []).map(d => ({
             ...d,
             image_url: d.nutrients?.image_url || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500',
-            restaurantName: d.restaurant?.name || 'Unknown Restaurant'
+            restaurantName: d.restaurant?.name || 'Unknown Restaurant',
+            restaurantAddress: d.restaurant?.address || 'Hyderabad',
+            non_veg: d.nutrients?.non_veg !== undefined ? d.nutrients.non_veg : 1,
+            tags: d.nutrients?.non_veg === 0 ? ['Vegetarian'] : ['Non-Veg']
         }));
 
         const formattedAuth = (restaurants || []).map(r => ({
@@ -140,7 +149,7 @@ exports.getPopularDishes = async (req, res) => {
             .from('food_items')
             .select(`
                 *,
-                restaurant:restaurants(id, name, restaurant_logo)
+                restaurant:restaurants(id, name, restaurant_logo, address)
             `)
             .in('name', POPULAR_DISH_NAMES)
             .eq('is_available', true);
@@ -165,9 +174,10 @@ exports.getPopularDishes = async (req, res) => {
                     ...picked,
                     image_url: picked.nutrients?.image_url || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500',
                     restaurantName: picked.restaurant?.name || 'Unknown Restaurant',
+                    restaurantAddress: picked.restaurant?.address || 'Hyderabad',
                     // Extract non_veg flag from nutrients JSONB
-                    non_veg: picked.nutrients?.non_veg ?? true,
-                    tags: picked.nutrients?.non_veg === false ? ['Vegetarian'] : ['Non-Veg'],
+                    non_veg: picked.nutrients?.non_veg !== undefined ? picked.nutrients.non_veg : 1,
+                    tags: picked.nutrients?.non_veg === 0 ? ['Vegetarian'] : ['Non-Veg'],
                     // How many restaurants serve this dish
                     restaurant_count: candidates.length
                 };

@@ -131,7 +131,8 @@ export default function DishDetails() {
     const carbs = dish.nutrients?.carbs ?? '-';
     const fat = dish.nutrients?.fat ?? dish.nutrients?.fats ?? '-';
     
-    const isVeg = dish.tags?.includes('Vegetarian') || dish.tags?.includes('Vegan');
+    // non_veg: 0 = Veg, 1 = Non-Veg (numeric from DB nutrients JSON)
+    const isVeg = dish.non_veg === 0 || dish.tags?.includes('Vegetarian') || dish.tags?.includes('Vegan');
 
     const fallbackDescription = "Experience a burst of flavors with this expertly crafted dish. Made with traditional recipes and the finest ingredients, it offers a perfect balance of texture, aroma, and taste that will leave you craving more.";
     const displayDescription = dish.description || fallbackDescription;
