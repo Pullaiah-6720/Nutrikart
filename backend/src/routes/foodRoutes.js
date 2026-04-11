@@ -23,6 +23,12 @@ router.get('/restaurants', async (req, res) => {
 // Public: popular dishes
 router.get('/popular', foodController.getPopularDishes);
 
+// Public: best options (Biryani, Dosa, Idli)
+router.get('/best-options', foodController.getBestOptions);
+
+// Public: top rated restaurants
+router.get('/top-rated', foodController.getTopRated);
+
 // Public: global search
 router.get('/search', foodController.globalSearch);
 

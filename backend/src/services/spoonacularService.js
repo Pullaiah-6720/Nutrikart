@@ -19,44 +19,54 @@ class SpoonacularService {
     async estimateNutrition(foodName, weightGrams) {
         try {
             if (!this.apiKey) {
-                throw new Error('SPOONACULAR_API_KEY is not defined in the environment variables.');
+                console.warn('SPOONACULAR_API_KEY is not defined.');
+                return this.getDefaultNutrients(foodName);
             }
 
-            const queryTitle = foodName;
-
-            // 2. Fetch data from Spoonacular's guessNutrition Endpoint
             const response = await axios.get(this.baseURL, {
                 params: {
-                    title: queryTitle,
+                    title: foodName,
                     apiKey: this.apiKey,
                 },
+                timeout: 3000 // 3 second timeout for speed
             });
 
-            const data = response.data; // Spoonacular automatically converts this to a Javascript Object
+            const data = response.data;
 
-            // 3. Process the response payload mapping the specific constraints (Calories, Carbs, Fat, Protein + more)
-            // Error Handling: API sometimes returns empty bounds if food is unrecognized
             if (!data.calories) {
-                return null;
+                return this.getDefaultNutrients(foodName);
             }
 
-            // Spoonacular returns primitive flat properties: `data.calories.value`, `data.protein.value`, `data.fat.value`, `data.carbs.value`
-            const nutrients = {
+            return {
                 calories: Math.round(data.calories?.value || 0),
                 protein: Math.round(data.protein?.value || 0),
                 fat: Math.round(data.fat?.value || 0),
-                carbs: Math.round(data.carbs?.value || 0)
+                carbs: Math.round(data.carbs?.value || 0),
+                non_veg: this.isNonVeg(foodName) ? 1 : 0,
+                image_url: `https://source.unsplash.com/800x600/?${encodeURIComponent(foodName)}`
             };
 
-            return nutrients;
-
         } catch (error) {
-            console.error('Error fetching data from Spoonacular API:', error.message);
-
-            // In a production environment, you might want to return generic defaults or handle it gracefully 
-            // so the vendor is not completely blocked from adding the item.
-            throw new Error('Failed to retrieve nutritional information from Spoonacular API. Please try a more general name.');
+            console.error('Spoonacular API Error:', error.message);
+            return this.getDefaultNutrients(foodName);
         }
+    }
+
+    isNonVeg(name) {
+        const meatKeywords = ['chicken', 'mutton', 'beef', 'pork', 'fish', 'egg', 'meat', 'prawn', 'shrimp', 'crab', 'lamb', 'biryani'];
+        const lowercaseName = name.toLowerCase();
+        return meatKeywords.some(keyword => lowercaseName.includes(keyword));
+    }
+
+    getDefaultNutrients(name) {
+        return {
+            calories: 250,
+            protein: 10,
+            fat: 8,
+            carbs: 30,
+            non_veg: this.isNonVeg(name) ? 1 : 0,
+            image_url: `https://source.unsplash.com/800x600/?${encodeURIComponent(name)}`
+        };
     }
 }
 

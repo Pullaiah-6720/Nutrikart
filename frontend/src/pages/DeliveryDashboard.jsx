@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { supabase, VITE_API_BASE_URL } from '../services/api';
+import { supabase, VITE_API_BASE_URL, getAuthToken } from '../services/api';
 
 export default function DeliveryDashboard() {
     const [orders, setOrders] = useState([]);
@@ -32,14 +32,6 @@ export default function DeliveryDashboard() {
         }
     };
 
-    const getAuthToken = async () => {
-        const bypassedUser = localStorage.getItem('nutrikart_bypassed_user');
-        if (bypassedUser) {
-            return JSON.parse(bypassedUser).token;
-        }
-        const { data } = await supabase.auth.getSession();
-        return data.session?.access_token || '';
-    };
 
     const updateStatus = async (orderId, newStatus) => {
         try {

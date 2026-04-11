@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { supabase, VITE_API_BASE_URL } from '../services/api';
+import { supabase, VITE_API_BASE_URL, getAuthToken } from '../services/api';
 
 export default function AdminDashboard() {
     const [restaurants, setRestaurants] = useState([]);
@@ -21,17 +21,6 @@ export default function AdminDashboard() {
     // Modal state
     const [selectedRestaurant, setSelectedRestaurant] = useState(null);
 
-    const getAuthToken = async () => {
-        if (localStorage.getItem('nutrikart_super_admin') === 'true') {
-            return localStorage.getItem('nutrikart_admin_token');
-        }
-        const bypassedStr = localStorage.getItem('nutrikart_bypassed_user');
-        if (bypassedStr) {
-            return JSON.parse(bypassedStr).token || '';
-        }
-        const { data } = await supabase.auth.getSession();
-        return data.session?.access_token || '';
-    };
 
     const fetchRestaurants = async () => {
         try {

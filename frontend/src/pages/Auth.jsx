@@ -22,7 +22,8 @@ export default function Auth({ isLogin }) {
 
     if (user) {
         // Redirect to respective dashboard
-        return <Navigate to={`/${role}/dashboard`} />;
+        const dashboardPath = role === 'customer' ? '/home' : `/${role}/dashboard`;
+        return <Navigate to={dashboardPath} />;
     }
 
     const handleSubmit = async (e) => {
@@ -60,7 +61,8 @@ export default function Auth({ isLogin }) {
                         token: data.token,
                         role: data.role
                     }));
-                    return window.location.href = `/${data.role}/dashboard`;
+                    const dashboardPath = data.role === 'customer' ? '/home' : `/${data.role}/dashboard`;
+                    return window.location.href = dashboardPath;
                 }
 
                 // Set the Supabase Session explicitly to sync Context state if it wasn't a bypassed login!

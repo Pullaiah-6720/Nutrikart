@@ -10,12 +10,16 @@ router.post('/place', authenticateToken, authorizeRole('customer'), async (req, 
         const customer_id = req.user.id;
         const { restaurant_id, items, total_amount } = req.body;
 
+        console.log('ORDER ATTEMPT:', { customer_id, restaurant_id, total_amount, items });
         const { data: order, error: orderError } = await supabase
             .from('orders')
             .insert([{ customer_id, restaurant_id, total_amount, payment_type: 'COD', status: 'placed' }])
             .select();
 
-        if (orderError) throw orderError;
+        if (orderError) {
+            console.error('Order Insert Error details:', orderError);
+            throw orderError;
+        }
 
         const orderId = order[0].id;
 
@@ -27,12 +31,15 @@ router.post('/place', authenticateToken, authorizeRole('customer'), async (req, 
         }));
 
         const { error: itemsError } = await supabase.from('order_items').insert(orderItemsPayload);
-        if (itemsError) throw itemsError;
+        if (itemsError) {
+            console.error('Order Items Insert Error details:', itemsError);
+            throw itemsError;
+        }
 
         res.status(201).json({ message: 'Order placed successfully.', order_id: orderId, status: 'placed' });
     } catch (error) {
-        console.error('Order Error:', error.message);
-        res.status(500).json({ error: 'Failed to place order.' });
+        console.error('Order Placement Exception:', error);
+        res.status(500).json({ error: error.message || 'Failed to place order.' });
     }
 });
 

@@ -111,14 +111,14 @@ exports.globalSearch = async (req, res) => {
             tags: d.nutrients?.non_veg === 0 ? ['Vegetarian'] : ['Non-Veg']
         }));
 
-        const formattedAuth = (restaurants || []).map(r => ({
+        const formattedRestaurants = (restaurants || []).map(r => ({
             ...r,
             restaurant_img_url: r.restaurant_logo || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=500'
         }));
 
         res.status(200).json({
             dishes: formattedDishes,
-            restaurants: formattedAuth
+            restaurants: formattedRestaurants
         });
 
     } catch (error) {
@@ -236,5 +236,76 @@ exports.getFoodItemById = async (req, res) => {
     } catch (error) {
         console.error('Fetch food item by id error:', error);
         res.status(500).json({ error: 'Failed to retrieve food item details.' });
+    }
+};
+
+exports.getBestOptions = async (req, res) => {
+    try {
+        const CURATED_NAMES = [
+            'Mutton Biryani',
+            'Chicken Biryani',
+            'Chilli Chicken',
+            'Chicken Tandoori',
+            'Paneer Butter Masala'
+        ];
+
+        const { data, error } = await supabase
+            .from('food_items')
+            .select(`
+                *,
+                restaurant:restaurants(name, address)
+            `)
+            .in('name', CURATED_NAMES)
+            .eq('is_available', true);
+
+        if (error) throw error;
+
+        // Group by name to handle multiple restaurants serving same dish name
+        const grouped = (data || []).reduce((acc, item) => {
+            if (!acc[item.name]) acc[item.name] = item;
+            return acc;
+        }, {});
+
+        // Return exactly in the order requested
+        const formatted = CURATED_NAMES
+            .filter(name => grouped[name])
+            .map(name => {
+                const item = grouped[name];
+                return {
+                    ...item,
+                    image_url: item.image_url || item.nutrients?.image_url || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500',
+                    restaurantName: item.restaurant?.name || 'Unknown Restaurant',
+                    restaurantAddress: item.restaurant?.address || 'Hyderabad',
+                    non_veg: item.nutrients?.non_veg !== undefined ? item.nutrients.non_veg : 1
+                };
+            });
+
+        res.status(200).json(formatted);
+    } catch (error) {
+        console.error('Best options error:', error);
+        res.status(500).json({ error: 'Failed to fetch best food options.' });
+    }
+};
+
+exports.getTopRated = async (req, res) => {
+    try {
+        const { data, error } = await supabase
+            .from('restaurants')
+            .select('*')
+            .eq('status', 'approved')
+            .order('rating', { ascending: false })
+            .limit(6);
+
+        if (error) throw error;
+
+        const formatted = (data || []).map(r => ({
+            ...r,
+            restaurant_img_url: r.restaurant_logo || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=500'
+        }));
+
+        res.status(200).json(formatted);
+    } catch (error) {
+        console.error('Top rated error:', error);
+        res.status(500).json({ error: 'Failed to fetch top rated restaurants.' });
     }
 };

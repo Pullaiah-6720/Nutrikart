@@ -10,11 +10,33 @@ if (!supabaseUrl || !supabaseAnonKey) {
     throw new Error("Supabase environment variables missing");
 }
 
-// Phase 3: Add test request specifically to check if URL is structurally reachable natively from browser
-fetch(supabaseUrl)
-    .then(res => console.log("Supabase reachable"))
-    .catch(err => console.error("Network error: Supabase is unreachable", err));
+// Supabase Client Initialization
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 export const VITE_API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5000/api';
+
+/**
+ * Unified helper to get the current auth token, handling Suapbase sessions, 
+ * unconfirmed email bypasses, and super-admin hardcoded sessions.
+ */
+export const getAuthToken = async () => {
+    // 1. Check for hardcoded Super Admin token
+    const adminToken = localStorage.getItem('nutrikart_admin_token');
+    if (adminToken) return adminToken;
+
+    // 2. Check for Normal User Bypass token (unconfirmed email bypass)
+    const bypassed = localStorage.getItem('nutrikart_bypassed_user');
+    if (bypassed) {
+        try {
+            const parsed = JSON.parse(bypassed);
+            if (parsed.token) return parsed.token;
+        } catch (e) {
+            console.error("Bypass token parse error", e);
+        }
+    }
+
+    // 3. Official Supabase Session
+    const { data } = await supabase.auth.getSession();
+    return data.session?.access_token || '';
+};

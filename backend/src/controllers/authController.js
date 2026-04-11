@@ -145,7 +145,8 @@ exports.login = async (req, res) => {
 
                 if (findUser) {
                     const jwt = require('jsonwebtoken');
-                    const bypassToken = jwt.sign({ sub: findUser.id, email: findUser.email, role: findUser.role }, 'dummy-secret');
+                    const secret = process.env.JWT_SECRET || 'fallback-secret-for-dev-only';
+                    const bypassToken = jwt.sign({ sub: findUser.id, email: findUser.email, role: findUser.role }, secret);
 
                     return res.status(200).json({
                         message: 'Login successful (Bypassed Email Confirmation / Auth System)',

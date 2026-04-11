@@ -20,14 +20,14 @@ export default function DishDetails() {
 
     // Mock data for fallback, matching CustomerDashboard's mock data
     const mockPopularDishes = [
-        { id: 'p1', name: 'Idly', restaurantName: 'Tiffin Wala', image_url: 'https://images.unsplash.com/photo-1589301760014-d929f39ce9b1?w=500&q=80', nutrients: { calories: 180, protein: 8, carbs: 32, fat: 2 }, price: 69, tags: ['Vegetarian'] },
-        { id: 'p2', name: 'Plain Dosa', restaurantName: 'Tiffin Wala', image_url: 'https://images.unsplash.com/photo-1645177628172-a94c1f96e6db?w=500&q=80', nutrients: { calories: 220, protein: 6, carbs: 45, fat: 3 }, price: 89, tags: ['Vegetarian'] },
-        { id: 'p3', name: 'Masala Dosa', restaurantName: 'Tiffin Wala', image_url: 'https://images.unsplash.com/photo-1630383244670-b98a4e8d89a2?w=500&q=80', nutrients: { calories: 320, protein: 8, carbs: 52, fat: 12 }, price: 119, tags: ['Vegetarian'] },
-        { id: 'p4', name: 'Chicken 65', restaurantName: 'Biryani House', image_url: 'https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?w=500&q=80', nutrients: { calories: 420, protein: 32, carbs: 15, fat: 28 }, price: 279, tags: ['Non-Veg'] },
-        { id: 'p5', name: 'Green Detox Juice', restaurantName: 'Green Leaf Restaurant', image_url: 'https://images.unsplash.com/photo-1615486171448-4df2b0dbec7a?w=500&q=80', nutrients: { calories: 120, protein: 4, carbs: 24, fat: 1 }, price: 179, tags: ['Vegan'] },
-        { id: 'p6', name: 'Fish Fry', restaurantName: 'Biryani House', image_url: 'https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?w=500&q=80', nutrients: { calories: 320, protein: 42, carbs: 8, fat: 16 }, price: 399, tags: ['Non-Veg'] },
-        { id: 'p7', name: 'Pathar ka Gosht', restaurantName: 'Biryani House', image_url: 'https://images.unsplash.com/photo-1544025162-d76694265947?w=500&q=80', nutrients: { calories: 540, protein: 48, carbs: 0, fat: 38 }, price: 479, tags: ['Non-Veg'] },
-        { id: 'p8', name: 'Tandoori Roti', restaurantName: 'Punjabi Dhaba', image_url: 'https://images.unsplash.com/photo-1626200419199-391ae4be7a41?w=500&q=80', nutrients: { calories: 110, protein: 3, carbs: 22, fat: 1 }, price: 49, tags: ['Vegetarian'] },
+        { id: '5965b42d-708a-4911-956d-c97f9174dc59', name: 'Idly', restaurant_id: '1c205494-8a7e-4265-9def-ccf87283f493', restaurantName: 'Tiffin Wala', image_url: 'https://images.unsplash.com/photo-1589301760014-d929f39ce9b1?w=500&q=80', nutrients: { calories: 180, protein: 8, carbs: 32, fat: 2 }, price: 69, tags: ['Vegetarian'] },
+        { id: '2f731994-7f2c-4329-9acf-6f7d5cc9dd67', name: 'Plain Dosa', restaurant_id: '1c205494-8a7e-4265-9def-ccf87283f493', restaurantName: 'Tiffin Wala', image_url: 'https://images.unsplash.com/photo-1645177628172-a94c1f96e6db?w=500&q=80', nutrients: { calories: 220, protein: 6, carbs: 45, fat: 3 }, price: 89, tags: ['Vegetarian'] },
+        { id: 'f7239081-341e-4321-a3f1-283940123940', name: 'Masala Dosa', restaurant_id: '1c205494-8a7e-4265-9def-ccf87283f493', restaurantName: 'Tiffin Wala', image_url: 'https://images.unsplash.com/photo-1630383244670-b98a4e8d89a2?w=500&q=80', nutrients: { calories: 320, protein: 8, carbs: 52, fat: 12 }, price: 119, tags: ['Vegetarian'] },
+        { id: 'e1239081-341e-4321-a3f1-283940123941', name: 'Chicken 65', restaurant_id: '396fb276-9bce-4fba-aeb9-ac686e13c5bf', restaurantName: 'Biryani House', image_url: 'https://images.unsplash.com/photo-1610057099443-fde8c4d50f91?w=500&q=80', nutrients: { calories: 420, protein: 32, carbs: 15, fat: 28 }, price: 279, tags: ['Non-Veg'] },
+        { id: 'd1239081-341e-4321-a3f1-283940123942', name: 'Green Detox Juice', restaurant_id: '7bb46bb9-f86a-4f54-866a-2c316917a493', restaurantName: 'Green Leaf Restaurant', image_url: 'https://images.unsplash.com/photo-1615486171448-4df2b0dbec7a?w=500&q=80', nutrients: { calories: 120, protein: 4, carbs: 24, fat: 1 }, price: 179, tags: ['Vegan'] },
+        { id: 'c1239081-341e-4321-a3f1-283940123943', name: 'Fish Fry', restaurant_id: '396fb276-9bce-4fba-aeb9-ac686e13c5bf', restaurantName: 'Biryani House', image_url: 'https://images.unsplash.com/photo-1599487488170-d11ec9c172f0?w=500&q=80', nutrients: { calories: 320, protein: 42, carbs: 8, fat: 16 }, price: 399, tags: ['Non-Veg'] },
+        { id: 'b1239081-341e-4321-a3f1-283940123944', name: 'Pathar ka Gosht', restaurant_id: '396fb276-9bce-4fba-aeb9-ac686e13c5bf', restaurantName: 'Biryani House', image_url: 'https://images.unsplash.com/photo-1544025162-d76694265947?w=500&q=80', nutrients: { calories: 540, protein: 48, carbs: 0, fat: 38 }, price: 479, tags: ['Non-Veg'] },
+        { id: 'a1239081-341e-4321-a3f1-283940123945', name: 'Tandoori Roti', restaurant_id: '1c205494-8a7e-4265-9def-ccf87283f493', restaurantName: 'Punjabi Dhaba', image_url: 'https://images.unsplash.com/photo-1626200419199-391ae4be7a41?w=500&q=80', nutrients: { calories: 110, protein: 3, carbs: 22, fat: 1 }, price: 49, tags: ['Vegetarian'] },
     ];
 
     useEffect(() => {
@@ -90,6 +90,7 @@ export default function DishDetails() {
                 toast.success(`${dish.name} added to cart!`);
             }
             localStorage.setItem('nutrikart_active_cart', JSON.stringify(cart));
+            window.dispatchEvent(new Event('cart-updated'));
         } catch(e) {
             console.error(e);
             toast.error('Failed to add to cart');

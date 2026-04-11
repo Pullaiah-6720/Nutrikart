@@ -34,15 +34,5 @@ app.use((err, req, res, next) => {
 });
 
 app.listen(PORT, () => {
-    console.log(`Server is running on port ${PORT}`);
+    console.log(`NutriKart Server running: http://localhost:${PORT}`);
 });
-// Trigger reload
-console.log('Backend properly restarted');
-
-// Hard restart trigger 2
-
-// Trigger
-
-// Restart after aadhaar_number removal
-// Hard restart to pick up PORT=5000 
-

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { supabase, VITE_API_BASE_URL } from '../services/api';
+import { supabase, VITE_API_BASE_URL, getAuthToken } from '../services/api';
 
 // ── Icons ─────────────────────────────────────────────────────────────────────
 const IconItems   = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="20" height="20"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>;
@@ -71,12 +71,6 @@ export default function VendorDashboard() {
     }, [activeTab, restaurant]);
 
     // ── Auth ──────────────────────────────────────────────────────────────────
-    const getAuthToken = async () => {
-        const bypassed = localStorage.getItem('nutrikart_bypassed_user');
-        if (bypassed) return JSON.parse(bypassed).token;
-        const { data } = await supabase.auth.getSession();
-        return data.session?.access_token || '';
-    };
 
     // ── Fetchers ──────────────────────────────────────────────────────────────
     const fetchMyRestaurant = async () => {
