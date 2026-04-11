@@ -153,45 +153,50 @@ export default function CustomerDashboard() {
         return () => window.removeEventListener('scroll', handleScroll);
     }, []);
 
-    // Fetch approved restaurants
+    // FEATURE: Reactive Navigation Handler
     useEffect(() => {
-        const fetchRestaurants = async () => {
+        const syncNavigationState = async () => {
             setIsLoading(true);
             try {
-                const token = await getAuthToken();
-                const resData = await fetch(`${VITE_API_BASE_URL}/food/restaurants`, {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
+                // 1. Fetch restaurants if list is empty
+                let currentRestaurants = restaurants;
+                if (currentRestaurants.length === 0) {
+                    const token = await getAuthToken();
+                    const resData = await fetch(`${VITE_API_BASE_URL}/food/restaurants`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    if (resData.ok) {
+                        const data = await resData.json();
+                        currentRestaurants = data.restaurants || data || [];
+                        setRestaurants(currentRestaurants);
+                    }
+                }
 
-                if (resData.ok) {
-                    const data = await resData.json();
-                    const restaurantList = data.restaurants || data || [];
-                    setRestaurants(restaurantList);
-
-                    // FEATURE: Handle Direct Restaurant Link
-                    if (restaurantId) {
-                        const target = restaurantList.find(r => String(r.id) === String(restaurantId));
-                        if (target) {
-                            setSelectedRestaurant(target);
-                            fetchMenu(target.id, false);
-                        }
-                    } else {
-                        setSelectedRestaurant(null);
-                        setMenuItems([]);
+                // 2. Resolve Selection from URL
+                if (restaurantId) {
+                    const target = currentRestaurants.find(r => String(r.id) === String(restaurantId));
+                    if (target) {
+                        setSelectedRestaurant(target);
+                        fetchMenu(target.id, false);
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
                     }
                 } else {
-                    console.error('Failed to fetch restaurants, status:', resData.status);
-                    setRestaurants([]);
+                    setSelectedRestaurant(null);
+                    setMenuItems([]);
+                    // Reset scroll for home
+                    if (currentPath === '/home' || currentPath === '/') {
+                        // Keep scroll if user just clicked back, but usually we want to see top
+                    }
                 }
             } catch (err) {
-                console.error('Error fetching restaurants', err);
-                setRestaurants([]);
+                console.error('Navigation Sync Error:', err);
             } finally {
                 setIsLoading(false);
             }
         };
-        fetchRestaurants();
-    }, [restaurantId]);
+
+        syncNavigationState();
+    }, [restaurantId, highlightItemId, currentPath]);
 
     const fetchMenu = async (restaurantId, shouldClearCart = false) => {
         setMenuLoading(true);
@@ -228,6 +233,7 @@ export default function CustomerDashboard() {
     };
 
     const handleRestaurantSelect = (restaurant) => {
+        console.log("Restaurant ID Select:", restaurant.id);
         navigate(`/restaurant/${restaurant.id}`);
         // Logic handled by useEffect on restaurantId
     };
@@ -457,7 +463,14 @@ export default function CustomerDashboard() {
                                                         <span className="text-[10px] bg-orange-100 text-orange-600 px-1.5 py-0.5 rounded font-bold">{searchSuggestions.dishes.length}</span>
                                                     </div>
                                                     {searchSuggestions.dishes.map(d => (
-                                                        <div key={d.id} onClick={() => { addRecentSearch(searchTerm); navigate(`/restaurant/${d.restaurant_id || d.restaurantId}?highlightItem=${d.id}`); setSearchTerm(''); setIsNavSearchFocused(false); }} className="flex items-center gap-3 p-2 hover:bg-orange-50 rounded-lg cursor-pointer transition-colors group">
+                                                        <div key={d.id} onClick={() => { 
+                                                            const rid = d.restaurant_id || d.restaurantId;
+                                                            console.log("Nav Dish Search - Restaurant ID:", rid, "Item ID:", d.id);
+                                                            addRecentSearch(searchTerm); 
+                                                            navigate(`/restaurant/${rid}?highlightItem=${d.id}`); 
+                                                            setSearchTerm(''); 
+                                                            setIsNavSearchFocused(false); 
+                                                        }} className="flex items-center gap-3 p-2 hover:bg-orange-50 rounded-lg cursor-pointer transition-colors group">
                                                             <div className="w-12 h-12 shrink-0 rounded-md overflow-hidden relative">
                                                                 <img src={d.image_url} alt="" className="w-full h-full object-cover group-hover:scale-110 transition-transform" />
                                                             </div>
@@ -483,7 +496,13 @@ export default function CustomerDashboard() {
                                                         <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Restaurants</h4>
                                                     </div>
                                                     {searchSuggestions.restaurants.map(r => (
-                                                        <div key={r.id} onClick={() => { addRecentSearch(searchTerm); handleRestaurantSelect(r); setSearchTerm(''); setIsNavSearchFocused(false); }} className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg cursor-pointer transition-colors">
+                                                        <div key={r.id} onClick={() => { 
+                                                            console.log("Nav Restaurant Search - ID:", r.id);
+                                                            addRecentSearch(searchTerm); 
+                                                            handleRestaurantSelect(r); 
+                                                            setSearchTerm(''); 
+                                                            setIsNavSearchFocused(false); 
+                                                        }} className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg cursor-pointer transition-colors">
                                                             <img src={r.restaurant_img_url} alt="" className="w-10 h-10 rounded-full object-cover border border-gray-100" />
                                                             <div className="flex-1 overflow-hidden">
                                                                 <p className="text-sm font-bold text-gray-900 truncate">{r.name} — {r.address || 'Hyderabad'}</p>
@@ -593,7 +612,14 @@ export default function CustomerDashboard() {
                                                             <span className="text-[10px] bg-orange-100 text-orange-600 px-1.5 py-0.5 rounded font-bold">{searchSuggestions.dishes.length}</span>
                                                         </div>
                                                         {searchSuggestions.dishes.map(d => (
-                                                            <div key={d.id} onClick={() => { addRecentSearch(searchTerm); navigate(`/restaurant/${d.restaurant_id || d.restaurantId}?highlightItem=${d.id}`); setSearchTerm(''); setIsHeroSearchFocused(false); }} className="flex items-center gap-3 p-2 hover:bg-orange-50 rounded-lg cursor-pointer transition-colors group">
+                                                            <div key={d.id} onClick={() => { 
+                                                                const rid = d.restaurant_id || d.restaurantId;
+                                                                console.log("Dish Search Select - Restaurant ID:", rid, "Item ID:", d.id);
+                                                                addRecentSearch(searchTerm); 
+                                                                navigate(`/restaurant/${rid}?highlightItem=${d.id}`); 
+                                                                setSearchTerm(''); 
+                                                                setIsHeroSearchFocused(false); 
+                                                            }} className="flex items-center gap-3 p-2 hover:bg-orange-50 rounded-lg cursor-pointer transition-colors group">
                                                                 <div className="w-12 h-12 shrink-0 rounded-md overflow-hidden relative">
                                                                     <img src={d.image_url} alt="" className="w-full h-full object-cover group-hover:scale-110 transition-transform" />
                                                                 </div>
@@ -619,7 +645,13 @@ export default function CustomerDashboard() {
                                                             <h4 className="text-[11px] font-black text-gray-400 uppercase tracking-wider">Restaurants</h4>
                                                         </div>
                                                         {searchSuggestions.restaurants.map(r => (
-                                                            <div key={r.id} onClick={() => { addRecentSearch(searchTerm); navigate(`/restaurant/${r.id}`); setSearchTerm(''); setIsHeroSearchFocused(false); }} className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg cursor-pointer transition-colors">
+                                                            <div key={r.id} onClick={() => { 
+                                                                console.log("Restaurant Search Select - ID:", r.id);
+                                                                addRecentSearch(searchTerm); 
+                                                                navigate(`/restaurant/${r.id}`); 
+                                                                setSearchTerm(''); 
+                                                                setIsHeroSearchFocused(false); 
+                                                            }} className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg cursor-pointer transition-colors">
                                                                 <img src={r.restaurant_img_url} alt="" className="w-10 h-10 rounded-full object-cover border border-gray-100" />
                                                                 <div className="flex-1 overflow-hidden">
                                                                     <p className="text-sm font-bold text-gray-900 truncate">{r.name} — {r.address || 'Hyderabad'}</p>
@@ -684,7 +716,11 @@ export default function CustomerDashboard() {
                                         return (
                                                 <div
                                                     key={item.id}
-                                                    onClick={() => navigate(`/restaurant/${item.restaurant_id || item.restaurantId}?highlightItem=${item.id}`)}
+                                                    onClick={() => {
+                                                        const rid = item.restaurant_id || item.restaurantId;
+                                                        console.log("Navigating to Restaurant:", rid, "Highlighting Item:", item.id);
+                                                        navigate(`/restaurant/${rid}?highlightItem=${item.id}`);
+                                                    }}
                                                     className="min-w-[240px] md:min-w-[280px] bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 hover:shadow-xl transition-all flex flex-col group cursor-pointer"
                                                 >
                                                 <div className="relative h-40 w-full shrink-0 overflow-hidden">
@@ -873,7 +909,11 @@ export default function CustomerDashboard() {
                                             return (
                                                 <div
                                                     key={dish.id}
-                                                    onClick={() => navigate(`/restaurant/${dish.restaurant_id || dish.restaurantId}?highlightItem=${dish.id}`)}
+                                                    onClick={() => {
+                                                        const rid = dish.restaurant_id || dish.restaurantId;
+                                                        console.log("Navigating to Restaurant:", rid, "Highlighting Item:", dish.id);
+                                                        navigate(`/restaurant/${rid}?highlightItem=${dish.id}`);
+                                                    }}
                                                     className="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col group cursor-pointer"
                                                 >
                                                     {/* Image */}

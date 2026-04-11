@@ -9,6 +9,8 @@ import VendorDashboard from './pages/VendorDashboard';
 import DeliveryDashboard from './pages/DeliveryDashboard';
 import MealPlanner from './pages/MealPlanner';
 import DishDetails from './pages/DishDetails';
+import { NotificationProvider } from './context/NotificationContext';
+import { Toaster } from 'react-hot-toast';
 
 const ProtectedRoute = ({ children, allowedRoles }) => {
     const { user, role, loading } = useAuth();
@@ -185,7 +187,10 @@ const FloatingCartButton = () => {
 export default function App() {
     return (
         <BrowserRouter>
-            <AppContent />
+            <NotificationProvider>
+                <Toaster position="top-center" />
+                <AppContent />
+            </NotificationProvider>
         </BrowserRouter>
     );
 }

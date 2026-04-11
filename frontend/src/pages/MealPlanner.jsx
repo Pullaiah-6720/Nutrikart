@@ -3,9 +3,17 @@ import { Calendar, Coffee, UtensilsCrossed, Moon, Activity, Plus, X, Search, Che
 import { useNavigate } from 'react-router-dom';
 import { VITE_API_BASE_URL } from '../services/api';
 import toast, { Toaster } from 'react-hot-toast';
+import { useNotifications } from '../context/NotificationContext';
 
 export default function MealPlanner() {
     const navigate = useNavigate();
+    const { setTriggeredToday } = useNotifications();
+    const formatDateKey = (date) => {
+        const year = date.getFullYear();
+        const month = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${year}-${month}-${day}`;
+    };
     const [currentDate, setCurrentDate] = useState(new Date());
     const [mealPlan, setMealPlan] = useState(() => {
         try {
@@ -16,17 +24,17 @@ export default function MealPlanner() {
 
     const [reminders, setReminders] = useState(() => {
         try {
-            const saved = localStorage.getItem('nutrikart_meal_reminders_global');
+            const saved = localStorage.getItem('nutrikart_meal_reminders_v3');
             return saved ? JSON.parse(saved) : {
-                breakfast: "08:30 AM",
-                lunch: "01:00 PM",
-                dinner: "08:00 PM"
+                breakfast: { hour: 8, minute: 30, period: "AM", active: true },
+                lunch: { hour: 1, minute: 0, period: "PM", active: false },
+                dinner: { hour: 8, minute: 0, period: "PM", active: true }
             };
         } catch (e) { 
             return {
-                breakfast: "08:30 AM",
-                lunch: "01:00 PM",
-                dinner: "08:00 PM"
+                breakfast: { hour: 8, minute: 30, period: "AM", active: true },
+                lunch: { hour: 1, minute: 0, period: "PM", active: false },
+                dinner: { hour: 8, minute: 0, period: "PM", active: true }
             };
         }
     });
@@ -37,14 +45,16 @@ export default function MealPlanner() {
     const [foodItems, setFoodItems] = useState([]);
     const [loadingFood, setLoadingFood] = useState(false);
     const [searchTerm, setSearchTerm] = useState('');
-    const [activeNotification, setActiveNotification] = useState(null);
+
+    // New State for editing (to avoid instant persistence if user hits Save)
+    const [editingReminders, setEditingReminders] = useState(reminders);
 
     useEffect(() => {
         localStorage.setItem('nutrikart_meal_plan', JSON.stringify(mealPlan));
     }, [mealPlan]);
 
     useEffect(() => {
-        localStorage.setItem('nutrikart_meal_reminders_global', JSON.stringify(reminders));
+        localStorage.setItem('nutrikart_meal_reminders_v3', JSON.stringify(reminders));
     }, [reminders]);
 
     const fetchFoodItems = async () => {
@@ -61,29 +71,6 @@ export default function MealPlanner() {
             setLoadingFood(false);
         }
     };
-
-    // Advanced Reminder Logic
-    useEffect(() => {
-        const interval = setInterval(() => {
-            const now = new Date();
-            const currentTime = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', hour12: true }).replace(/\u202f/g, ' ');
-            const dateKey = formatDateKey(now);
-            const dayPlan = mealPlan[dateKey] || { Breakfast: [], Lunch: [], Dinner: [] };
-
-            Object.entries(reminders).forEach(([type, time]) => {
-                const mealType = type.charAt(0).toUpperCase() + type.slice(1);
-                // Check if it's the right time and we haven't notified for this specific day/session yet
-                const lastNotifiedKey = `nutrikart_last_notify_${dateKey}_${type}`;
-                if (currentTime === time && localStorage.getItem(lastNotifiedKey) !== 'true') {
-                    const meals = dayPlan[mealType] || [];
-                    setActiveNotification({ type: mealType, items: meals });
-                    localStorage.setItem(lastNotifiedKey, 'true');
-                }
-            });
-        }, 1000 * 60); // Check every minute
-
-        return () => clearInterval(interval);
-    }, [reminders, mealPlan]);
 
     useEffect(() => {
         fetchFoodItems();
@@ -118,9 +105,6 @@ export default function MealPlanner() {
         setCurrentDate(d);
     };
 
-    const formatDateKey = (date) => {
-        return date.toISOString().split('T')[0];
-    };
 
     const openAddModal = (date, mealType) => {
         setActiveSelection({ date: formatDateKey(date), mealType });
@@ -129,34 +113,58 @@ export default function MealPlanner() {
 
     const addMealToPlan = (item) => {
         const { date, mealType } = activeSelection;
-        const newMealPlan = { ...mealPlan };
-        if (!newMealPlan[date]) newMealPlan[date] = { Breakfast: [], Lunch: [], Dinner: [] };
-        
-        if (!newMealPlan[date][mealType].find(i => i.id === item.id)) {
-            newMealPlan[date][mealType].push({
-                id: item.id,
-                name: item.name,
-                nutrients: item.nutrients,
-                image_url: item.image_url,
-                price: item.price,
-                restaurant_id: item.restaurant_id || item.restaurantId,
-                restaurantName: item.restaurantName,
-                description: item.description
-            });
-            setMealPlan(newMealPlan);
-            toast.success(`Added ${item.name} to ${mealType}`);
-        } else {
-            toast.error("Item already in this meal");
+        const todayStr = formatDateKey(new Date());
+
+        if (date < todayStr) {
+            toast.error("Adding meals to past dates is disabled.");
+            setIsModalOpen(false);
+            return;
         }
+
+        setMealPlan(prev => {
+            const newPlan = { ...prev };
+            
+            if (!newPlan[date]) {
+                newPlan[date] = {
+                    Breakfast: [],
+                    Lunch: [],
+                    Dinner: []
+                };
+            }
+
+            if (!newPlan[date][mealType]) {
+                newPlan[date][mealType] = [];
+            }
+
+            if (!newPlan[date][mealType].some(i => i.id === item.id)) {
+                newPlan[date][mealType].push({
+                    id: item.id,
+                    name: item.name,
+                    nutrients: item.nutrients,
+                    image_url: item.image_url,
+                    price: item.price,
+                    restaurant_id: item.restaurant_id || item.restaurantId,
+                    restaurantName: item.restaurantName,
+                    description: item.description
+                });
+                toast.success(`${item.name} added to ${mealType}`);
+            } else {
+                toast.error("Item already in this meal");
+            }
+
+            return { ...newPlan };
+        });
         setIsModalOpen(false);
     };
 
     const removeMealFromPlan = (date, mealType, itemId) => {
-        const newMealPlan = { ...mealPlan };
-        if (newMealPlan[date] && newMealPlan[date][mealType]) {
-            newMealPlan[date][mealType] = newMealPlan[date][mealType].filter(i => i.id !== itemId);
-            setMealPlan(newMealPlan);
-        }
+        setMealPlan(prev => {
+            const newPlan = { ...prev };
+            if (newPlan[date] && newPlan[date][mealType]) {
+                newPlan[date][mealType] = newPlan[date][mealType].filter(i => i.id !== itemId);
+            }
+            return { ...newPlan };
+        });
     };
 
     const handleOrderDay = (dateKey) => {
@@ -213,44 +221,132 @@ export default function MealPlanner() {
         return totals;
     };
 
-    const TimePicker = ({ type, value, onChange }) => {
-        const [timePart, ampm] = value.split(' ');
-        const [hour, minute] = timePart.split(':');
+    const AlarmCard = ({ type, data, onChange }) => {
+        // Use local state for inputs so users can type naturally (e.g. empty the field)
+        const [localHH, setLocalHH] = useState(String(data.hour).padStart(2, '0'));
+        const [localMM, setLocalMM] = useState(String(data.minute).padStart(2, '0'));
 
-        const updateTime = (h, m, ap) => {
-            onChange(`${h}:${m} ${ap}`);
+        // Sync local state with data prop when data changes (e.g. when user clicks Save or Toggle)
+        useEffect(() => {
+            setLocalHH(String(data.hour).padStart(2, '0'));
+            setLocalMM(String(data.minute).padStart(2, '0'));
+        }, [data.hour, data.minute]);
+
+        const validateAndCommit = (field, val) => {
+            let numeric = parseInt(val, 10);
+            let finalVal = isNaN(numeric) ? (field === 'hour' ? data.hour : data.minute) : numeric;
+
+            if (field === 'hour') {
+                if (finalVal > 12) finalVal = 12;
+                else if (finalVal < 0) finalVal = 0;
+            } else if (field === 'minute') {
+                if (finalVal > 59 || finalVal < 0) finalVal = 0;
+            }
+
+            // Commit to parent state
+            onChange(type, { ...data, [field]: finalVal });
+            // Sync local state to formatted version
+            if (field === 'hour') setLocalHH(String(finalVal).padStart(2, '0'));
+            if (field === 'minute') setLocalMM(String(finalVal).padStart(2, '0'));
+        };
+
+        const toggleActive = () => {
+            if (!data.active) {
+                setTriggeredToday(prev => ({ ...prev, [type]: false }));
+            }
+            onChange(type, { ...data, active: !data.active });
         };
 
         return (
-            <div className="flex items-center gap-1 bg-gray-50 p-1.5 rounded-lg border border-gray-100">
-                <select 
-                    value={hour} 
-                    onChange={(e) => updateTime(e.target.value, minute, ampm)}
-                    className="bg-transparent border-none outline-none font-bold text-[11px] text-gray-700"
-                >
-                    {Array.from({length: 12}).map((_, i) => {
-                        const h = (i + 1).toString().padStart(2, '0');
-                        return <option key={h} value={h}>{h}</option>;
-                    })}
-                </select>
-                <span className="text-gray-400">:</span>
-                <select 
-                    value={minute} 
-                    onChange={(e) => updateTime(hour, e.target.value, ampm)}
-                    className="bg-transparent border-none outline-none font-bold text-[11px] text-gray-700"
-                >
-                    {['00', '15', '30', '45'].map(m => <option key={m} value={m}>{m}</option>)}
-                </select>
-                <select 
-                    value={ampm} 
-                    onChange={(e) => updateTime(hour, minute, e.target.value)}
-                    className="bg-transparent border-none outline-none font-black text-[10px] text-[#ea5f07]"
-                >
-                    <option value="AM">AM</option>
-                    <option value="PM">PM</option>
-                </select>
+            <div className={`flex flex-col gap-2 p-3 rounded-2xl border transition-all duration-300 ${
+                data.active ? 'bg-white border-orange-200 shadow-md ring-1 ring-orange-100' : 'bg-gray-50/50 border-gray-100 opacity-60 grayscale-[0.5]'
+            }`}>
+                <div className="flex items-center justify-between">
+                    <span className="text-[10px] font-black uppercase tracking-widest text-gray-400">{type}</span>
+                    <button 
+                        onClick={toggleActive}
+                        className={`w-10 h-5 rounded-full transition-all relative ${data.active ? 'bg-orange-500' : 'bg-gray-300'}`}
+                    >
+                        <div className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-all ${data.active ? 'left-5.5' : 'left-0.5'}`} style={{ left: data.active ? '22px' : '2px' }}></div>
+                    </button>
+                </div>
+                
+                <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1 bg-gray-50 p-1 rounded-lg">
+                        <input 
+                            type="text"
+                            value={localHH}
+                            onChange={(e) => {
+                                const val = e.target.value.replace(/\D/g, '').slice(0, 2);
+                                setLocalHH(val);
+                            }}
+                            onBlur={(e) => validateAndCommit('hour', e.target.value)}
+                            className="bg-transparent border-none outline-none font-black text-lg text-gray-700 w-10 text-center"
+                            placeholder="HH"
+                        />
+                        <span className="font-bold text-gray-300">:</span>
+                        <input 
+                            type="text"
+                            value={localMM}
+                            onChange={(e) => {
+                                const val = e.target.value.replace(/\D/g, '').slice(0, 2);
+                                setLocalMM(val);
+                            }}
+                            onBlur={(e) => validateAndCommit('minute', e.target.value)}
+                            className="bg-transparent border-none outline-none font-black text-lg text-gray-700 w-10 text-center"
+                            placeholder="MM"
+                        />
+                    </div>
+                    
+                    <button 
+                        onClick={() => onChange(type, { ...data, period: data.period === 'AM' ? 'PM' : 'AM' })}
+                        className={`px-2 py-2.5 rounded-lg font-black text-[12px] tracking-tighter transition-colors ${data.active ? 'bg-orange-100 text-[#ea5f07] hover:bg-orange-200' : 'bg-gray-100 text-gray-400'}`}
+                    >
+                        {data.period}
+                    </button>
+                </div>
             </div>
         );
+    };
+
+    const handleSaveReminders = () => {
+        // Multi-level reset check for triggers
+        setTriggeredToday(prev => {
+            const next = { ...prev };
+            Object.keys(editingReminders).forEach(key => {
+                if (
+                    editingReminders[key].hour !== reminders[key].hour || 
+                    editingReminders[key].minute !== reminders[key].minute || 
+                    editingReminders[key].period !== reminders[key].period ||
+                    editingReminders[key].active !== reminders[key].active
+                ) {
+                    next[key] = false;
+                }
+            });
+            return next;
+        });
+
+        // Deep clone for state detection
+        const finalReminders = JSON.parse(JSON.stringify(editingReminders));
+        setReminders(finalReminders);
+        setEditingReminders(finalReminders);
+        
+        toast.success("Meal Alerts Successfully Saved! 🔔", {
+            duration: 5000,
+            style: {
+                borderRadius: '24px',
+                background: '#ea5f07',
+                color: '#fff',
+                fontSize: '14px',
+                fontWeight: '900',
+                padding: '16px 24px',
+                boxShadow: '0 20px 40px rgba(234, 95, 7, 0.3)'
+            },
+            iconTheme: {
+                primary: '#fff',
+                secondary: '#ea5f07',
+            },
+        });
     };
 
     const getMealIcon = (mealType) => {
@@ -266,44 +362,6 @@ export default function MealPlanner() {
 
     return (
         <div className="min-h-screen bg-[#faf9f6] flex flex-col font-sans text-gray-900 pb-20">
-            <Toaster position="top-center" />
-            
-            {/* STICKY NOTIFICATION */}
-            {activeNotification && (
-                <div className="fixed top-6 left-6 z-[200] w-80 bg-white rounded-[24px] shadow-[0_20px_60px_rgba(0,0,0,0.15)] border border-orange-100 p-6 animate-in slide-in-from-left duration-500">
-                    <div className="flex items-start justify-between mb-4">
-                        <div className="flex items-center gap-3">
-                            <div className="w-10 h-10 bg-orange-100 rounded-2xl flex items-center justify-center text-xl">⏰</div>
-                            <div>
-                                <h3 className="font-black text-gray-900 leading-tight">It's time for<br/>{activeNotification.type}!</h3>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div className="space-y-3 mb-6">
-                        <p className="text-[11px] font-black text-gray-400 uppercase tracking-widest">Planned Items:</p>
-                        {activeNotification.items.length > 0 ? (
-                            <div className="space-y-2">
-                                {activeNotification.items.map((item, idx) => (
-                                    <div key={idx} className="flex items-center gap-2 text-sm font-bold text-gray-700">
-                                        <div className="w-1.5 h-1.5 bg-[#ea5f07] rounded-full"></div>
-                                        {item.name}
-                                    </div>
-                                ))}
-                            </div>
-                        ) : (
-                            <p className="text-sm text-gray-500 italic">No items planned for this session.</p>
-                        )}
-                    </div>
-
-                    <button 
-                        onClick={() => setActiveNotification(null)}
-                        className="w-full py-3 bg-[#ea5f07] text-white font-black text-xs uppercase tracking-widest rounded-xl hover:bg-[#d65e20] transition-colors shadow-lg shadow-orange-100"
-                    >
-                        Got it
-                    </button>
-                </div>
-            )}
             
             <header className="sticky top-0 z-40 bg-white border-b border-gray-100 flex items-center justify-between" style={{ height: '70px', padding: '0 20px' }}>
                 <div className="flex items-center gap-6">
@@ -314,24 +372,24 @@ export default function MealPlanner() {
                     </div>
                 </div>
 
-                {/* Global Reminder Settings */}
-                <div className="hidden lg:flex items-center gap-4 bg-gray-50/50 p-1.5 pr-4 rounded-2xl border border-gray-100">
-                    <div className="bg-[#ea5f07] p-2 rounded-xl text-white shadow-md shadow-orange-100">
-                        <Bell size={18} strokeWidth={3} />
-                    </div>
-                    {(['breakfast', 'lunch', 'dinner']).map(type => (
-                        <div key={type} className="flex flex-col">
-                            <span className="text-[9px] font-black uppercase tracking-widest text-gray-400 px-1.5">{type}</span>
-                            <TimePicker 
+                {/* Global Alarm-style Reminder Settings */}
+                <div className="hidden lg:flex items-center gap-3">
+                    <div className="flex items-center gap-2 p-1.5 bg-gray-50 rounded-[24px] border border-gray-100">
+                        {(['breakfast', 'lunch', 'dinner']).map(type => (
+                            <AlarmCard 
+                                key={type} 
                                 type={type} 
-                                value={reminders[type]} 
-                                onChange={(val) => setReminders(prev => ({ ...prev, [type]: val }))} 
+                                data={editingReminders[type]} 
+                                onChange={(t, d) => setEditingReminders(prev => ({ ...prev, [t]: d }))} 
                             />
-                        </div>
-                    ))}
-                    <div className="ml-2 w-8 h-8 rounded-full bg-green-500 flex items-center justify-center text-white shadow-sm border border-green-600/10">
-                        <Plus size={14} strokeWidth={4} className="rotate-45" /> 
+                        ))}
                     </div>
+                    <button 
+                        onClick={handleSaveReminders}
+                        className="flex items-center gap-2 px-5 py-3.5 bg-[#ea5f07] hover:bg-[#d65e20] text-white rounded-2xl font-black text-xs uppercase tracking-widest transition-all shadow-lg shadow-orange-100 active:scale-95"
+                    >
+                        Save ✔
+                    </button>
                 </div>
             </header>
 
@@ -368,15 +426,19 @@ export default function MealPlanner() {
                 <div className="grid grid-cols-1 md:grid-cols-7 gap-6">
                     {days.map((day, idx) => {
                         const dateKey = formatDateKey(day);
+                        const todayStr = formatDateKey(new Date());
+                        const isPast = dateKey < todayStr;
+                        
                         const dayPlan = mealPlan[dateKey] || { Breakfast: [], Lunch: [], Dinner: [] };
                         const totals = calculateDailyTotals(day);
                         const totalMealsCount = dayPlan.Breakfast.length + dayPlan.Lunch.length + dayPlan.Dinner.length;
 
                         return (
-                            <div key={idx} className="bg-white rounded-[24px] border border-gray-100 shadow-sm p-4 flex flex-col h-full hover:shadow-xl transition-all duration-300">
-                                <div className="text-center mb-4">
+                            <div key={idx} className={`bg-white rounded-[24px] border border-gray-100 shadow-sm p-4 flex flex-col h-full hover:shadow-xl transition-all duration-300 ${isPast ? 'opacity-[0.85] bg-gray-50/30' : ''}`}>
+                                <div className="text-center mb-4 relative">
                                     <div className="text-gray-400 text-[10px] font-black uppercase tracking-[0.2em] mb-1">{day.toLocaleDateString('en-US', { weekday: 'short' })}</div>
-                                    <div className="text-2xl font-black text-gray-900">{day.getDate()}</div>
+                                    <div className={`text-2xl font-black ${isPast ? 'text-gray-400' : 'text-gray-900'}`}>{day.getDate()}</div>
+                                    {isPast && <div className="absolute top-0 right-0 text-[8px] font-black uppercase text-gray-300 bg-gray-100 px-1.5 py-0.5 rounded-full">Past</div>}
                                 </div>
 
                                 <div className="flex-1 space-y-4">
@@ -387,30 +449,34 @@ export default function MealPlanner() {
                                                     {getMealIcon(mealType)}
                                                     <span className="font-black text-[9px] uppercase tracking-wider text-gray-600">{mealType}</span>
                                                 </div>
-                                                <button 
-                                                    onClick={() => openAddModal(day, mealType)}
-                                                    className="w-4 h-4 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 hover:bg-orange-600 hover:text-white transition-all shadow-sm"
-                                                >
-                                                    <Plus size={10} strokeWidth={3} />
-                                                </button>
+                                                {!isPast && (
+                                                    <button 
+                                                        onClick={() => openAddModal(day, mealType)}
+                                                        className="w-4 h-4 rounded-full bg-gray-50 flex items-center justify-center text-gray-400 hover:bg-orange-600 hover:text-white transition-all shadow-sm"
+                                                    >
+                                                        <Plus size={10} strokeWidth={3} />
+                                                    </button>
+                                                )}
                                             </div>
                                             
                                             <div className="space-y-1.5 min-h-[30px]">
                                                 {dayPlan[mealType].length === 0 ? (
-                                                    <div className="text-[10px] text-gray-300 italic px-1 cursor-pointer hover:text-orange-400" onClick={() => openAddModal(day, mealType)}>
-                                                        No meals added
+                                                    <div className={`text-[10px] italic px-1 ${isPast ? 'text-gray-300' : 'text-gray-400 cursor-pointer hover:text-orange-400'}`} onClick={() => !isPast && openAddModal(day, mealType)}>
+                                                        {isPast ? 'No plan data' : 'Add early!'}
                                                     </div>
                                                 ) : (
                                                     dayPlan[mealType].map((item, iIdx) => (
                                                         <div key={iIdx} className="group relative bg-orange-50/30 rounded-lg p-1.5 border border-orange-100/50 flex items-center gap-2">
                                                             {item.image_url && <img src={item.image_url} className="w-5 h-5 rounded-full object-cover" alt="" />}
                                                             <span className="text-[10px] font-bold text-gray-700 truncate flex-1">{item.name}</span>
-                                                            <button 
-                                                                onClick={() => removeMealFromPlan(dateKey, mealType, item.id)}
-                                                                className="hidden group-hover:flex w-3 h-3 bg-red-500 text-white rounded-full items-center justify-center absolute -top-1 -right-1 shadow-sm"
-                                                            >
-                                                                <X size={6} strokeWidth={3} />
-                                                            </button>
+                                                            {!isPast && (
+                                                                <button 
+                                                                    onClick={() => removeMealFromPlan(dateKey, mealType, item.id)}
+                                                                    className="hidden group-hover:flex w-3 h-3 bg-red-500 text-white rounded-full items-center justify-center absolute -top-1 -right-1 shadow-sm"
+                                                                >
+                                                                    <X size={6} strokeWidth={3} />
+                                                                </button>
+                                                            )}
                                                         </div>
                                                     ))
                                                 )}
