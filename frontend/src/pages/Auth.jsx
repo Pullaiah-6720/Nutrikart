@@ -22,7 +22,11 @@ export default function Auth({ isLogin }) {
 
     if (user) {
         // Redirect to respective dashboard
-        const dashboardPath = role === 'customer' ? '/home' : `/${role}/dashboard`;
+        let dashboardPath = '/home';
+        if (role === 'delivery') dashboardPath = '/delivery-dashboard';
+        else if (role === 'vendor') dashboardPath = '/vendor/dashboard';
+        else if (role === 'admin') dashboardPath = '/admin/dashboard';
+        
         return <Navigate to={dashboardPath} />;
     }
 
@@ -61,7 +65,11 @@ export default function Auth({ isLogin }) {
                         token: data.token,
                         role: data.role
                     }));
-                    const dashboardPath = data.role === 'customer' ? '/home' : `/${data.role}/dashboard`;
+                    let dashboardPath = '/home';
+                    if (data.role === 'delivery') dashboardPath = '/delivery-dashboard';
+                    else if (data.role === 'vendor') dashboardPath = '/vendor/dashboard';
+                    else if (data.role === 'admin') dashboardPath = '/admin/dashboard';
+                    
                     return window.location.href = dashboardPath;
                 }
 

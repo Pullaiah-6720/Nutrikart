@@ -21,6 +21,7 @@ app.use('/api/admin', require('./src/routes/adminRoutes'));
 app.use('/api/vendor', require('./src/routes/vendorRoutes'));
 app.use('/api/food', require('./src/routes/foodRoutes'));
 app.use('/api/orders', require('./src/routes/orderRoutes'));
+app.use('/api/delivery', require('./src/routes/deliveryRoutes'));
 
 // 404 Route
 app.use((req, res, next) => {

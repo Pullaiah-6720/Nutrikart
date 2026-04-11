@@ -7,7 +7,7 @@ const handleBypassRegister = async (req, res) => {
         email = email?.trim();
         full_name = full_name?.trim();
 
-        if (!role || !['customer', 'vendor', 'admin'].includes(role)) {
+        if (!role || !['customer', 'vendor', 'admin', 'delivery'].includes(role)) {
             role = 'customer';
         }
 
@@ -54,7 +54,7 @@ exports.register = async (req, res) => {
         email = email?.trim();
         full_name = full_name?.trim();
 
-        if (!role || !['customer', 'vendor', 'admin'].includes(role)) {
+        if (!role || !['customer', 'vendor', 'admin', 'delivery'].includes(role)) {
             role = 'customer';
         }
 

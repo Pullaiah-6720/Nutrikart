@@ -97,8 +97,12 @@ const AppContent = () => {
                     element={<ProtectedRoute allowedRoles={['admin']}><AdminDashboard /></ProtectedRoute>}
                 />
                 <Route
-                    path="/delivery/dashboard"
+                    path="/delivery-dashboard"
                     element={<ProtectedRoute allowedRoles={['delivery']}><DeliveryDashboard /></ProtectedRoute>}
+                />
+                <Route
+                    path="/delivery/dashboard"
+                    element={<Navigate to="/delivery-dashboard" replace />}
                 />
                 
                 <Route
@@ -143,7 +147,7 @@ const FloatingCartButton = () => {
     if (cart.length === 0) return null;
 
     // Don't show floating button if we are on a page where the full cart might be already open or if it's not a customer page
-    const hideOnPaths = ['/login', '/register', '/vendor/dashboard', '/admin/dashboard', '/delivery/dashboard'];
+    const hideOnPaths = ['/login', '/register', '/vendor/dashboard', '/admin/dashboard', '/delivery/dashboard', '/delivery-dashboard'];
     if (hideOnPaths.includes(location.pathname)) return null;
 
     const totalItems = cart.reduce((acc, item) => acc + item.qty, 0);
