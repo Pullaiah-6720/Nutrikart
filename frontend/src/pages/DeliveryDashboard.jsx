@@ -21,8 +21,8 @@ export default function DeliveryDashboard() {
 
     useEffect(() => {
         fetchOrders();
-        // Optional: Polling for new orders every 30 seconds
-        const interval = setInterval(fetchOrders, 30000);
+        // Mandatory 5-second auto-refresh for real-time order tracking
+        const interval = setInterval(fetchOrders, 5000);
         return () => clearInterval(interval);
     }, []);
 
@@ -37,11 +37,15 @@ export default function DeliveryDashboard() {
         try {
             setLoading(true);
             const token = await getAuthToken();
+            console.log("Logged Rider Auth Status:", token ? "Token present" : "No token");
+            
             const res = await fetch(`${VITE_API_BASE_URL}/delivery/orders`, {
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || 'Failed to fetch orders');
+            
+            console.log("Orders:", data);
             setOrders(data || []);
         } catch (err) {
             console.error('Fetch Orders Error:', err.message);
@@ -101,6 +105,8 @@ export default function DeliveryDashboard() {
                         <div>
                             <h1 className="text-3xl font-black text-gray-900 leading-tight">Delivery Dashboard</h1>
                             <p className="text-sm text-gray-500 font-medium">Manage your assigned routes and orders</p>
+                            {/* Hidden Debug Info */}
+                            <div className="text-[10px] text-gray-300 select-none">Auth Active</div>
                         </div>
                     </div>
 
@@ -178,10 +184,11 @@ export default function DeliveryDashboard() {
                                         <span className={`px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-widest ${
                                             order.status === 'delivered' ? 'bg-green-100 text-green-700' :
                                             order.status === 'undelivered' ? 'bg-red-100 text-red-700' :
-                                            order.status === 'accepted' ? 'bg-blue-100 text-blue-700' :
+                                            order.status === 'picked_up' ? 'bg-blue-100 text-blue-700' :
+                                            order.status === 'out_for_delivery' ? 'bg-indigo-100 text-indigo-700' :
                                             'bg-orange-100 text-orange-700'
                                         }`}>
-                                            {order.status}
+                                            {order.status.replace(/_/g, ' ')}
                                         </span>
                                     </div>
 
@@ -212,36 +219,39 @@ export default function DeliveryDashboard() {
                                         </div>
 
                                         <div className="flex items-center gap-3">
-                                            {(order.status === 'pending' || order.status === 'confirmed' || order.status === 'placed') && (
+                                            {(order.status === 'assigned_to_rider' || order.status === 'confirmed') && (
                                                 <>
-                                                    <button 
-                                                        onClick={() => handleAction(order.id, 'reject')}
-                                                        className="w-12 h-12 flex items-center justify-center rounded-2xl bg-red-50 text-red-600 hover:bg-red-100 transition-colors shadow-sm"
-                                                    >
-                                                        <XCircle className="w-6 h-6" />
-                                                    </button>
                                                     <button 
                                                         onClick={() => handleAction(order.id, 'accept')}
                                                         className="h-12 px-6 flex items-center justify-center rounded-2xl bg-orange-600 text-white font-black text-sm hover:bg-orange-700 transition-all shadow-lg shadow-orange-600/30 active:scale-95"
                                                     >
-                                                        Accept ✅
+                                                        Confirm Pickup ✅
                                                     </button>
                                                 </>
                                             )}
 
-                                            {order.status === 'accepted' && (
+                                            {order.status === 'picked_up' && (
+                                                <button 
+                                                    onClick={() => handleAction(order.id, 'out-for-delivery')}
+                                                    className="h-12 px-6 flex items-center justify-center rounded-2xl bg-indigo-600 text-white font-black text-sm hover:bg-indigo-700 transition-all shadow-lg shadow-indigo-600/30 active:scale-95"
+                                                >
+                                                    Start Delivery ⚡
+                                                </button>
+                                            )}
+
+                                            {order.status === 'out_for_delivery' && (
                                                 <>
                                                     <button 
                                                         onClick={() => handleAction(order.id, 'undelivered')}
                                                         className="h-12 px-5 flex items-center justify-center rounded-2xl bg-red-50 text-red-600 font-bold text-xs hover:bg-red-100 transition-all"
                                                     >
-                                                        Not Delivered ❌
+                                                        Failed ❌
                                                     </button>
                                                     <button 
                                                         onClick={() => handleAction(order.id, 'delivered')}
                                                         className="h-12 px-6 flex items-center justify-center rounded-2xl bg-green-600 text-white font-black text-sm hover:bg-green-700 transition-all shadow-lg shadow-green-600/30 active:scale-95"
                                                     >
-                                                        Delivered ✅
+                                                        Mark Delivered ✅
                                                     </button>
                                                 </>
                                             )}

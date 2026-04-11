@@ -12,11 +12,14 @@ const IconCook    = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentCo
 const IconPackage = () => <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" width="38" height="38"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>;
 
 const STATUS_META = {
-    placed:     { bg: '#fffbeb', text: '#92400e', dot: '#f59e0b', label: 'New Order' },
-    confirmed:  { bg: '#eff6ff', text: '#1e40af', dot: '#3b82f6', label: 'Confirmed' },
-    preparing:  { bg: '#fff7ed', text: '#9a3412', dot: '#ea580c', label: 'Preparing' },
-    picked:     { bg: '#f0fdf4', text: '#14532d', dot: '#22c55e', label: 'Picked Up' },
-    delivered:  { bg: '#f0fdf4', text: '#14532d', dot: '#16a34a', label: 'Delivered' },
+    placed:            { bg: '#fffbeb', text: '#92400e', dot: '#f59e0b', label: 'New Order' },
+    confirmed:         { bg: '#eff6ff', text: '#1e40af', dot: '#3b82f6', label: 'Confirmed' },
+    preparing:         { bg: '#fff7ed', text: '#9a3412', dot: '#ea580c', label: 'Preparing' },
+    ready_for_pickup:  { bg: '#fdf4ff', text: '#701a75', dot: '#d946ef', label: 'Ready' },
+    assigned_to_rider: { bg: '#ecfdf5', text: '#065f46', dot: '#10b981', label: 'Assigned' },
+    picked_up:         { bg: '#f0fdf4', text: '#14532d', dot: '#22c55e', label: 'In Transit' },
+    delivered:         { bg: '#f0fdf4', text: '#14532d', dot: '#16a34a', label: 'Delivered' },
+    undelivered:       { bg: '#fef2f2', text: '#991b1b', dot: '#ef4444', label: 'Failed' },
 };
 
 export default function VendorDashboard() {
@@ -27,7 +30,7 @@ export default function VendorDashboard() {
     // Items tab
     const [foodItems, setFoodItems]         = useState([]);
     const [itemsLoading, setItemsLoading]   = useState(false);
-    const [orderCounts, setOrderCounts]     = useState({}); // { [itemId]: count }
+    const [orderCounts, setOrderCounts]     = useState({}); 
     const [showAddForm, setShowAddForm]     = useState(false);
     const [foodData, setFoodData]           = useState({ name: '', description: '', price: '', weight: '' });
     const [addingFood, setAddingFood]       = useState(false);
@@ -38,6 +41,12 @@ export default function VendorDashboard() {
     const [ordersLoading, setOrdersLoading] = useState(false);
     const [actioningId, setActioningId]     = useState(null);
     const [pendingCount, setPendingCount]   = useState(0);
+
+    // Assignment
+    const [showAssignModal, setShowAssignModal] = useState(false);
+    const [selectedOrderId, setSelectedOrderId] = useState(null);
+    const [availableRiders, setAvailableRiders] = useState([]);
+    const [assigningLoading, setAssigningLoading] = useState(false);
 
     // Registration
     const [view, setView]   = useState('dashboard');
@@ -183,25 +192,62 @@ export default function VendorDashboard() {
         try {
             const token = await getAuthToken();
             const res = await fetch(`${VITE_API_BASE_URL}/orders/${orderId}/${action}`, {
-                method: 'PATCH',
+                method: action === 'assign' ? 'PUT' : 'PATCH',
                 headers: { 'Authorization': `Bearer ${token}` }
             });
             const data = await res.json();
             if (!res.ok) throw new Error(data.error || `Failed to ${action} order`);
-            // Update order in local state
-            if (action === 'reject') {
-                setOrders(prev => prev.filter(o => o.id !== orderId));
-                setPendingCount(prev => Math.max(0, prev - 1));
-            } else {
-                setOrders(prev => prev.map(o =>
-                    o.id === orderId ? { ...o, status: data.new_status } : o
-                ));
-                if (action === 'accept') setPendingCount(prev => Math.max(0, prev - 1));
+            
+            // Local state update
+            setOrders(prev => prev.map(o =>
+                o.id === orderId ? { ...o, status: data.new_status || o.status } : o
+            ));
+            
+            if (action === 'accept') setPendingCount(prev => Math.max(0, prev - 1));
+            
+            // Full refresh for key transitions to ensure dashboard reflects latest server state
+            if (action === 'ready' || action === 'preparing' || action === 'accept') {
+                await fetchOrders(restaurant.id);
             }
+        } catch (err) {
+            alert(err.message || `Error performing ${action}`);
+        } finally {
+            setActioningId(null);
+        }
+    };
+
+    const fetchAvailableRiders = async () => {
+        try {
+            const token = await getAuthToken();
+            const res = await fetch(`${VITE_API_BASE_URL}/orders/available-riders`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const data = await res.json();
+            if (res.ok) setAvailableRiders(data);
+        } catch (err) {
+            console.error('Fetch riders error:', err);
+        }
+    };
+
+    const handleAssignRider = async (riderId) => {
+        setAssigningLoading(true);
+        try {
+            const token = await getAuthToken();
+            const res = await fetch(`${VITE_API_BASE_URL}/orders/${selectedOrderId}/assign`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+                body: JSON.stringify({ riderId })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.error);
+            
+            setOrders(prev => prev.map(o => o.id === selectedOrderId ? { ...o, status: 'assigned_to_rider' } : o));
+            setShowAssignModal(false);
+            alert('Rider assigned successfully!');
         } catch (err) {
             alert(err.message);
         } finally {
-            setActioningId(null);
+            setAssigningLoading(false);
         }
     };
 
@@ -630,7 +676,7 @@ export default function VendorDashboard() {
                                                             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '14px', flexWrap: 'wrap', gap: '8px' }}>
                                                                 <div>
                                                                     <span style={{ fontWeight: 700, fontSize: '0.95rem', color: '#fff' }}>
-                                                                        Order #{order.id?.slice(-6).toUpperCase()}
+                                                                        Order #{String(order.id || '').toUpperCase().slice(-6)}
                                                                     </span>
                                                                     <span style={{ color: '#555', fontSize: '0.8rem', marginLeft: '10px' }}>
                                                                         {order.created_at ? new Date(order.created_at).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : ''}
@@ -693,13 +739,36 @@ export default function VendorDashboard() {
                                                                             </button>
                                                                         </>
                                                                     )}
-                                                                    {isConfirmed && (
+                                                                    {order.status === 'confirmed' && (
                                                                         <button
                                                                             disabled={!!actioningId}
                                                                             onClick={() => handleOrderAction(order.id, 'preparing')}
-                                                                            style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#1a1000', color: '#fbbf24', border: '1px solid #3a2a05', borderRadius: '8px', padding: '8px 16px', fontWeight: 700, fontSize: '0.83rem', cursor: actioningId ? 'wait' : 'pointer' }}>
-                                                                            <IconCook /> Start Preparing
+                                                                            style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#0c4a6e', color: '#7dd3fc', border: '1px solid #082f49', borderRadius: '8px', padding: '8px 16px', fontWeight: 700, fontSize: '0.83rem', cursor: actioningId ? 'wait' : 'pointer' }}>
+                                                                            <IconCook /> Start Cooking
                                                                         </button>
+                                                                    )}
+                                                                    {order.status === 'preparing' && (
+                                                                        <button
+                                                                            disabled={!!actioningId}
+                                                                            onClick={() => handleOrderAction(order.id, 'ready')}
+                                                                            style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#1a1000', color: '#fbbf24', border: '1px solid #3a2a05', borderRadius: '8px', padding: '8px 16px', fontWeight: 700, fontSize: '0.83rem', cursor: actioningId ? 'wait' : 'pointer' }}>
+                                                                            <IconCheck /> Mark Ready
+                                                                        </button>
+                                                                    )}
+                                                                    {order.status === 'ready_for_pickup' && (
+                                                                        <button
+                                                                            disabled={!!actioningId}
+                                                                            onClick={() => {
+                                                                                setSelectedOrderId(order.id);
+                                                                                fetchAvailableRiders();
+                                                                                setShowAssignModal(true);
+                                                                            }}
+                                                                            style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#ea5f07', color: '#fff', border: 'none', borderRadius: '8px', padding: '8px 16px', fontWeight: 700, fontSize: '0.83rem', cursor: 'pointer' }}>
+                                                                            🚚 Assign to Delivery Partner
+                                                                        </button>
+                                                                    )}
+                                                                    {order.status === 'assigned_to_rider' && (
+                                                                        <span style={{ fontSize: '0.8rem', color: '#888', fontStyle: 'italic' }}>Rider assigned. Awaiting pickup.</span>
                                                                     )}
                                                                 </div>
                                                             </div>
@@ -715,6 +784,45 @@ export default function VendorDashboard() {
                     </>
                 )}
             </div>
+
+            {/* Rider Assignment Modal */}
+            {showAssignModal && (
+                <div style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: 'rgba(0,0,0,0.85)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000, padding: '20px' }}>
+                    <div style={{ background: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: '20px', padding: '32px', width: '100%', maxWidth: '440px', boxShadow: '0 20px 40px rgba(0,0,0,0.4)' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+                            <h3 style={{ margin: 0, color: '#ea5f07', fontSize: '1.25rem', fontWeight: 800 }}>Select Delivery Partner</h3>
+                            <button onClick={() => setShowAssignModal(false)} style={{ background: 'none', border: 'none', color: '#666', fontSize: '1.5rem', cursor: 'pointer' }}>×</button>
+                        </div>
+                        
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxHeight: '300px', overflowY: 'auto', paddingRight: '10px' }}>
+                            {availableRiders.length === 0 ? (
+                                <p style={{ color: '#555', textAlign: 'center', padding: '20px' }}>No active riders available.</p>
+                            ) : availableRiders.map(rider => (
+                                <div key={rider.id} 
+                                     onClick={() => handleAssignRider(rider.id)}
+                                     style={{ 
+                                         background: '#111', border: '1px solid #2a2a2a', borderRadius: '12px', padding: '16px', 
+                                         cursor: assigningLoading ? 'wait' : 'pointer', transition: 'all 0.2s',
+                                         display: 'flex', justifyContent: 'space-between', alignItems: 'center'
+                                     }}
+                                     onMouseEnter={(e) => e.currentTarget.style.borderColor = '#ea5f07'}
+                                     onMouseLeave={(e) => e.currentTarget.style.borderColor = '#2a2a2a'}
+                                >
+                                    <div>
+                                        <div style={{ color: '#fff', fontWeight: 700, fontSize: '0.95rem' }}>{rider.full_name}</div>
+                                        <div style={{ color: '#666', fontSize: '0.8rem' }}>📞 {rider.phone_number}</div>
+                                    </div>
+                                    <div style={{ color: '#ea5f07', fontWeight: 700, fontSize: '0.8rem' }}>SELECT →</div>
+                                </div>
+                            ))}
+                        </div>
+                        
+                        {assigningLoading && (
+                            <p style={{ textAlign: 'center', color: '#ea5f07', fontSize: '0.85rem', marginTop: '16px', fontWeight: 600 }}>Assigning rider...</p>
+                        )}
+                    </div>
+                </div>
+            )}
         </div>
     );
 }

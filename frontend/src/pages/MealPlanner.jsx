@@ -362,6 +362,7 @@ export default function MealPlanner() {
 
     return (
         <div className="min-h-screen bg-[#faf9f6] flex flex-col font-sans text-gray-900 pb-20">
+            <Toaster position="bottom-center" reverseOrder={false} />
             
             <header className="sticky top-0 z-40 bg-white border-b border-gray-100 flex items-center justify-between" style={{ height: '70px', padding: '0 20px' }}>
                 <div className="flex items-center gap-6">

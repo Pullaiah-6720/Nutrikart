@@ -1022,21 +1022,46 @@ export default function CustomerDashboard() {
                                                 <div key={order.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
                                                     <div className="p-6">
                                                         <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
-                                                            <div>
+                                            <div>
                                                                 <h4 className="text-xl font-black text-gray-900 mb-1">{order.restaurantName}</h4>
                                                                 <div className="flex items-center gap-2 text-sm text-gray-500">
                                                                     <Clock className="w-4 h-4" />
                                                                     {new Date(order.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
                                                                 </div>
                                                             </div>
-                                                            <div className="flex items-center gap-3">
-                                                                <span className={`px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider ${order.status === 'delivered' ? 'bg-green-100 text-green-700' :
-                                                                        order.status === 'placed' ? 'bg-blue-100 text-blue-700' :
-                                                                            'bg-orange-100 text-orange-700'
-                                                                    }`}>
-                                                                    {order.status}
+                                                            <div className="flex flex-col items-end gap-1">
+                                                                <span className={`px-4 py-1.5 rounded-full text-[11px] font-black uppercase tracking-tighter shadow-sm ${
+                                                                    order.status === 'delivered' ? 'bg-green-100 text-green-700' :
+                                                                    order.status === 'rejected' || order.status === 'undelivered' ? 'bg-red-100 text-red-700' :
+                                                                    order.status === 'out_for_delivery' || order.status === 'picked_up' ? 'bg-indigo-100 text-indigo-700' :
+                                                                    'bg-orange-100 text-orange-700'
+                                                                }`}>
+                                                                    {(() => {
+                                                                        switch(order.status) {
+                                                                            case 'placed': return '🛒 Order Placed';
+                                                                            case 'confirmed': return '✅ Restaurant Confirmed';
+                                                                            case 'preparing': return '👨‍🍳 Chef is Preparing';
+                                                                            case 'ready_for_pickup': return '🥡 Food is Ready!';
+                                                                            case 'assigned_to_rider': return '🛵 Partner Assigned';
+                                                                            case 'picked_up': return '📦 Rider Picked Up';
+                                                                            case 'out_for_delivery': return '⚡ Out for Delivery';
+                                                                            case 'delivered': return '📦 Delivered Successfully';
+                                                                            case 'undelivered': return '❌ Delivery Failed';
+                                                                            case 'rejected': return '🚫 Rejected';
+                                                                            default: return order.status?.toUpperCase();
+                                                                        }
+                                                                    })()}
                                                                 </span>
-                                                                <span className="text-lg font-black text-gray-900">₹{order.total_amount}</span>
+                                                                <span className="text-sm font-bold text-gray-400 mt-1">
+                                                                    {order.status === 'preparing' ? 'Chef is working on it!' :
+                                                                        order.status === 'ready_for_pickup' ? 'Waiting for pickup.' :
+                                                                        order.status === 'out_for_delivery' ? 'Food is coming fast!' :
+                                                                        order.status === 'delivered' ? 'Enjoy your meal!' : 
+                                                                        'Processing order...'}
+                                                                </span>
+                                                            </div>
+                                                            <div className="text-right">
+                                                                <span className="text-2xl font-black text-gray-900 block">₹{order.total_amount}</span>
                                                             </div>
                                                         </div>
 

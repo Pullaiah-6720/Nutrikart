@@ -16,6 +16,7 @@ router.get('/customers', adminController.getAllCustomers);
 router.get('/vendors', adminController.getAllVendors);
 router.get('/orders', adminController.getAllOrders);
 router.get('/dishes', adminController.getAllDishes);
+router.get('/metrics', adminController.getMetrics);
 router.delete('/orders/:id', adminController.deleteOrder);
 router.delete('/dishes/:id', adminController.deleteDish);
 router.delete('/users/:id', adminController.deleteUser);

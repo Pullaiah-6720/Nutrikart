@@ -4,6 +4,21 @@ const supabase = require('../config/db');
 const { authenticateToken } = require('../middleware/authMiddleware');
 const { authorizeRole } = require('../middleware/roleMiddleware');
 
+// ── Shared: Get Available Delivery Partners ──────────────────────────────────
+router.get('/available-riders', authenticateToken, async (req, res) => {
+    try {
+        const { data, error } = await supabase
+            .from('users')
+            .select('id, full_name, phone_number')
+            .eq('role', 'delivery');
+
+        if (error) throw error;
+        res.status(200).json(data);
+    } catch (err) {
+        res.status(500).json({ error: 'Failed to fetch delivery partners.' });
+    }
+});
+
 // ── Customer: Place COD Order ──────────────────────────────────────────────────
 router.post('/place', authenticateToken, authorizeRole('customer'), async (req, res) => {
     try {
@@ -158,6 +173,67 @@ router.patch('/:id/reject', authenticateToken, authorizeRole('vendor'), async (r
     } catch (err) {
         console.error('Vendor Reject Error:', err.message);
         res.status(500).json({ error: 'Failed to reject order.' });
+    }
+});
+
+// ── Vendor: Mark order as ready for pickup ────────────────────────────────────
+router.patch('/:id/ready', authenticateToken, authorizeRole('vendor'), async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        // Verify order belongs to vendor's restaurant
+        const { data: order, error: fetchErr } = await supabase
+            .from('orders')
+            .select('id, status, restaurant_id, restaurants!restaurant_id(vendor_id)')
+            .eq('id', id)
+            .single();
+
+        if (fetchErr || !order) return res.status(404).json({ error: 'Order not found.' });
+        if (order.restaurants?.vendor_id !== req.user.id) return res.status(403).json({ error: 'Permission denied.' });
+
+        const { data, error } = await supabase
+            .from('orders')
+            .update({ status: 'ready_for_pickup', updated_at: new Date().toISOString() })
+            .eq('id', id)
+            .select();
+
+        if (error) throw error;
+        res.status(200).json({ message: 'Order ready for pickup.', new_status: 'ready_for_pickup' });
+    } catch (err) {
+        console.error('CRITICAL Ready Status Update Failure:', err);
+        res.status(500).json({ 
+            error: err.message || 'Internal server error during status update.',
+            details: err.details || 'Check backend logs.'
+        });
+    }
+});
+
+// ── Vendor: Assign to Rider ───────────────────────────────────────────────────
+router.put('/:id/assign', authenticateToken, authorizeRole('vendor'), async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { riderId } = req.body;
+
+        if (!riderId) return res.status(400).json({ error: 'Rider ID is required.' });
+
+        const { data, error } = await supabase
+            .from('orders')
+            .update({ 
+                status: 'assigned_to_rider', 
+                delivery_boy_id: riderId,
+                updated_at: new Date().toISOString() 
+            })
+            .eq('id', id)
+            .select();
+
+        if (error) throw error;
+        
+        console.log("Assigned Rider:", riderId);
+        console.log("Order Status:", "assigned_to_rider");
+
+        res.status(200).json({ message: 'Rider assigned successfully!', new_status: 'assigned_to_rider' });
+    } catch (err) {
+        res.status(500).json({ error: 'Failed to assign rider.' });
     }
 });
 

@@ -200,3 +200,70 @@ exports.deleteUser = async (req, res) => {
         res.status(500).json({ error: 'Failed to delete user.' });
     }
 };
+
+exports.getMetrics = async (req, res) => {
+    try {
+        // 1. Vendors: Total & Active Items Count
+        const { data: vendors, error: vendorErr } = await supabase
+            .from('users')
+            .select(`
+                id, 
+                full_name,
+                food_items(id, is_available)
+            `)
+            .eq('role', 'vendor');
+        
+        const vendorMetrics = (vendors || []).map(v => ({
+            id: v.id,
+            name: v.full_name,
+            totalItems: v.food_items?.length || 0,
+            activeItems: v.food_items?.filter(fi => fi.is_available).length || 0
+        }));
+
+        // 2. Customers: Total Orders Count
+        const { data: customers, error: customerErr } = await supabase
+            .from('users')
+            .select(`
+                id,
+                full_name,
+                orders(id)
+            `)
+            .eq('role', 'customer');
+
+        const customerMetrics = (customers || []).map(c => ({
+            id: c.id,
+            name: c.full_name,
+            totalOrders: c.orders?.length || 0
+        }));
+
+        // 3. Delivery Partners: Total Delivered Orders Count
+        const { data: riders, error: riderErr } = await supabase
+            .from('users')
+            .select(`
+                id,
+                full_name,
+                delivery_orders:orders!delivery_boy_id(id, status)
+            `)
+            .eq('role', 'delivery');
+
+        const riderMetrics = (riders || []).map(r => ({
+            id: r.id,
+            name: r.full_name,
+            deliveredOrders: r.delivery_orders?.filter(o => o.status === 'delivered').length || 0
+        }));
+
+        res.status(200).json({
+            vendors: vendorMetrics,
+            customers: customerMetrics,
+            riders: riderMetrics,
+            summary: {
+                totalVendors: (vendors || []).length,
+                totalCustomers: (customers || []).length,
+                totalRiders: (riders || []).length
+            }
+        });
+    } catch (error) {
+        console.error('Admin Metrics Error:', error);
+        res.status(500).json({ error: 'Failed to fetch metrics.' });
+    }
+};

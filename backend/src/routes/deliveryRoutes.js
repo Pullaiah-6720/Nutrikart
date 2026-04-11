@@ -16,34 +16,43 @@ router.get('/orders', authenticateToken, authorizeRole('delivery'), async (req, 
         const { data, error } = await supabase
             .from('orders')
             .select(`
-                id, 
-                total_amount, 
-                status, 
-                created_at,
-                customer:users!customer_id(full_name, address, phone_number),
-                restaurant:restaurants(name, address),
-                order_items(
-                    id, quantity, price,
-                    food_items(name)
-                )
+                id, total_amount, status, created_at, delivery_boy_id,
+                users!customer_id(full_name, phone_number),
+                restaurants!restaurant_id(name, address),
+                order_items(id, quantity, price, food_items(name))
             `)
-            .or(`delivery_boy_id.eq.${rider_id},status.eq.confirmed`) // Return assigned orders OR available for pick
-            .order('created_at', { ascending: false });
+            .eq('delivery_boy_id', rider_id)
+            .in('status', ['assigned_to_rider', 'picked_up', 'out_for_delivery']);
 
-        if (error) throw error;
+        console.log("Logged Rider ID:", rider_id);
+        console.log("Orders Found Count:", data?.length || 0);
 
-        const formattedOrders = data.map(order => ({
-            id: order.id,
-            orderId: order.id.split('-')[0], // User friendly ID
-            customerName: order.customer?.full_name || 'Customer',
-            address: order.customer?.address || order.restaurant?.address || 'Hyderabad',
-            status: order.status,
-            totalAmount: order.total_amount,
-            items: order.order_items.map(item => ({
-                name: item.food_items?.name || 'Item',
-                quantity: item.quantity
-            }))
-        }));
+        if (error) {
+            console.error('Supabase Error:', error);
+            throw error;
+        }
+
+        const formattedOrders = data.map(order => {
+            // Safe mapping for food name
+            const getFoodName = (fi) => {
+                if (!fi) return 'Item';
+                if (Array.isArray(fi)) return fi[0]?.name || 'Item';
+                return fi.name || 'Item';
+            };
+
+            return {
+                id: order.id,
+                orderId: String(order.id).toUpperCase().slice(-8), 
+                customerName: order.users?.full_name || 'Customer',
+                address: order.users?.address || order.restaurants?.address || 'Hyderabad',
+                status: order.status,
+                totalAmount: order.total_amount,
+                items: (order.order_items || []).map(item => ({
+                    name: getFoodName(item.food_items),
+                    quantity: item.quantity
+                }))
+            };
+        });
 
         res.status(200).json(formattedOrders);
     } catch (err) {
@@ -53,7 +62,7 @@ router.get('/orders', authenticateToken, authorizeRole('delivery'), async (req, 
 });
 
 /**
- * Requirement 4: Order Actions - Accept
+ * Requirement 3: Order Actions - Accept (Transition to picked_up)
  * PUT /api/delivery/order/{id}/accept
  */
 router.put('/order/:id/accept', authenticateToken, authorizeRole('delivery'), async (req, res) => {
@@ -64,17 +73,36 @@ router.put('/order/:id/accept', authenticateToken, authorizeRole('delivery'), as
         const { data, error } = await supabase
             .from('orders')
             .update({ 
-                status: 'accepted', 
-                delivery_boy_id: rider_id,
+                status: 'picked_up', 
                 updated_at: new Date().toISOString() 
             })
+            .eq('id', id)
+            .eq('delivery_boy_id', rider_id) // Safety check
+            .select();
+
+        if (error || !data.length) throw new Error('Order not found or not assigned to you.');
+        res.status(200).json({ message: 'Order picked up.', order_id: id, status: 'picked_up' });
+    } catch (err) {
+        res.status(500).json({ error: err.message });
+    }
+});
+
+/**
+ * Transition to out_for_delivery
+ */
+router.put('/order/:id/out-for-delivery', authenticateToken, authorizeRole('delivery'), async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { data, error } = await supabase
+            .from('orders')
+            .update({ status: 'out_for_delivery', updated_at: new Date().toISOString() })
             .eq('id', id)
             .select();
 
         if (error) throw error;
-        res.status(200).json({ message: 'Order accepted.', order_id: id, status: 'accepted' });
+        res.status(200).json({ message: 'Out for delivery.', status: 'out_for_delivery' });
     } catch (err) {
-        res.status(500).json({ error: 'Failed to accept order.' });
+        res.status(500).json({ error: 'Failed to update status.' });
     }
 });
 

@@ -102,6 +102,19 @@ export default function AdminDashboard() {
         } catch (err) { console.error('Failed to fetch dishes', err); }
     };
 
+    const [metrics, setMetrics] = useState(null);
+
+    const fetchMetrics = async () => {
+        try {
+            const token = await getAuthToken();
+            const res = await fetch(`${VITE_API_BASE_URL}/admin/metrics`, {
+                headers: { 'Authorization': `Bearer ${token}` }
+            });
+            const data = await res.json();
+            if (res.ok) setMetrics(data);
+        } catch (err) { console.error('Failed to fetch metrics', err); }
+    };
+
     useEffect(() => {
         if (activeTab === 'restaurants') {
             fetchRestaurants();
@@ -111,8 +124,9 @@ export default function AdminDashboard() {
             fetchOrders();
         } else if (activeTab === 'dishes') {
             fetchDishes();
+        } else if (activeTab === 'metrics') {
+            fetchMetrics();
         }
-        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [activeTab, page, statusFilter, search]);
 
     const handleAction = async (id, action) => {
@@ -186,12 +200,18 @@ export default function AdminDashboard() {
             <h1 className="title-gradient mb-2" style={{ fontSize: '2rem' }}>Platform Administration</h1>
             <p className="text-muted mb-4">Manage platform users and applications.</p>
 
-            <div style={{ display: 'flex', gap: '10px', marginBottom: '20px' }}>
+            <div style={{ display: 'flex', gap: '10px', marginBottom: '20px', flexWrap: 'wrap' }}>
                 <button
                     className={`btn ${activeTab === 'restaurants' ? 'btn-primary' : 'btn-secondary'}`}
                     onClick={() => { setActiveTab('restaurants'); setPage(1); }}
                 >
-                    Restaurant Approval Requests
+                    Approvals
+                </button>
+                <button
+                    className={`btn ${activeTab === 'metrics' ? 'btn-primary' : 'btn-secondary'}`}
+                    onClick={() => setActiveTab('metrics')}
+                >
+                    📈 Platform Metrics
                 </button>
                 <button
                     className={`btn ${activeTab === 'customers' ? 'btn-primary' : 'btn-secondary'}`}
@@ -209,15 +229,102 @@ export default function AdminDashboard() {
                     className={`btn ${activeTab === 'orders' ? 'btn-primary' : 'btn-secondary'}`}
                     onClick={() => setActiveTab('orders')}
                 >
-                    All Orders
+                    Orders
                 </button>
                 <button
                     className={`btn ${activeTab === 'dishes' ? 'btn-primary' : 'btn-secondary'}`}
                     onClick={() => setActiveTab('dishes')}
                 >
-                    Manage Dishes
+                    Dishes
                 </button>
             </div>
+
+            {activeTab === 'metrics' && metrics && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '30px' }}>
+                    {/* Summary Cards */}
+                    <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '20px' }}>
+                        <div className="glass-panel" style={{ padding: '20px', textAlign: 'center' }}>
+                            <h3 style={{ margin: 0, color: 'var(--primary)', fontSize: '1.8rem' }}>{metrics.summary.totalVendors}</h3>
+                            <p style={{ margin: '5px 0 0', color: '#aaa', fontSize: '0.9rem', fontWeight: 700 }}>Total Vendors</p>
+                        </div>
+                        <div className="glass-panel" style={{ padding: '20px', textAlign: 'center' }}>
+                            <h3 style={{ margin: 0, color: '#4ade80', fontSize: '1.8rem' }}>{metrics.summary.totalCustomers}</h3>
+                            <p style={{ margin: '5px 0 0', color: '#aaa', fontSize: '0.9rem', fontWeight: 700 }}>Total Customers</p>
+                        </div>
+                        <div className="glass-panel" style={{ padding: '20px', textAlign: 'center' }}>
+                            <h3 style={{ margin: 0, color: '#3b82f6', fontSize: '1.8rem' }}>{metrics.summary.totalRiders}</h3>
+                            <p style={{ margin: '5px 0 0', color: '#aaa', fontSize: '0.9rem', fontWeight: 700 }}>Delivery Partners</p>
+                        </div>
+                    </div>
+
+                    <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', flexWrap: 'wrap' }}>
+                        {/* Vendor Metrics */}
+                        <div className="glass-panel" style={{ padding: '20px' }}>
+                            <h3 style={{ marginTop: 0, color: '#fff', fontSize: '1.1rem', marginBottom: '15px' }}>Vendor Items Activity</h3>
+                            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
+                                <thead>
+                                    <tr style={{ color: '#aaa', borderBottom: '1px solid #333' }}>
+                                        <th style={{ padding: '8px' }}>Vendor</th>
+                                        <th style={{ padding: '8px' }}>Total Items</th>
+                                        <th style={{ padding: '8px' }}>Active</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {metrics.vendors.map(v => (
+                                        <tr key={v.id} style={{ borderBottom: '1px solid #222' }}>
+                                            <td style={{ padding: '8px', color: '#eee' }}>{v.name}</td>
+                                            <td style={{ padding: '8px', color: '#fff', fontWeight: 700 }}>{v.totalItems}</td>
+                                            <td style={{ padding: '8px', color: '#4ade80' }}>{v.activeItems}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+
+                        {/* Customer Metrics */}
+                        <div className="glass-panel" style={{ padding: '20px' }}>
+                            <h3 style={{ marginTop: 0, color: '#fff', fontSize: '1.1rem', marginBottom: '15px' }}>Customer Order History</h3>
+                            <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
+                                <thead>
+                                    <tr style={{ color: '#aaa', borderBottom: '1px solid #333' }}>
+                                        <th style={{ padding: '8px' }}>Customer</th>
+                                        <th style={{ padding: '8px' }}>Total Orders</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {metrics.customers.map(c => (
+                                        <tr key={c.id} style={{ borderBottom: '1px solid #222' }}>
+                                            <td style={{ padding: '8px', color: '#eee' }}>{c.name}</td>
+                                            <td style={{ padding: '8px', color: '#fff', fontWeight: 700 }}>{c.totalOrders}</td>
+                                        </tr>
+                                    ))}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    {/* Rider Metrics */}
+                    <div className="glass-panel" style={{ padding: '20px' }}>
+                        <h3 style={{ marginTop: 0, color: '#fff', fontSize: '1.1rem', marginBottom: '15px' }}>Delivery Partner Performance</h3>
+                        <table style={{ width: '100%', borderCollapse: 'collapse', textAlign: 'left', fontSize: '0.85rem' }}>
+                            <thead>
+                                <tr style={{ color: '#aaa', borderBottom: '1px solid #333' }}>
+                                    <th style={{ padding: '8px' }}>Rider Name</th>
+                                    <th style={{ padding: '8px' }}>Successfully Delivered</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {metrics.riders.map(r => (
+                                    <tr key={r.id} style={{ borderBottom: '1px solid #222' }}>
+                                        <td style={{ padding: '8px', color: '#eee' }}>{r.name}</td>
+                                        <td style={{ padding: '8px', color: '#4ade80', fontWeight: 700 }}>{r.deliveredOrders} orders</td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            )}
 
             {error && <div style={{ color: 'var(--danger)', marginBottom: '16px' }}>{error}</div>}
 
