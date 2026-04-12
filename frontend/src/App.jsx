@@ -68,7 +68,7 @@ const AppContent = () => {
                 <Route path="/home" element={<CustomerDashboard />} />
                 <Route path="/restaurants" element={<CustomerDashboard />} />
                 <Route path="/search" element={<CustomerDashboard />} />
-                <Route path="/restaurant/:restaurantId" element={<CustomerDashboard />} />
+                <Route path="/restaurant/:id" element={<CustomerDashboard />} />
                 <Route path="/dish/:id" element={<DishDetails />} />
 
                 <Route path="/login" element={<Auth isLogin={true} />} />

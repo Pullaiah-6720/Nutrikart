@@ -138,6 +138,7 @@ exports.getAllOrders = async (req, res) => {
                 *,
                 user:users!customer_id(full_name, email, phone_number),
                 restaurant:restaurants(name),
+                rider:users!delivery_boy_id(full_name),
                 order_items(
                     id, quantity, price,
                     food_items(name, weight)

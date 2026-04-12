@@ -1,18 +1,19 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { supabase, VITE_API_BASE_URL, getAuthToken } from '../services/api';
-import { Search, ShoppingCart, Star, Plus, Minus, ChevronRight, Menu, ChefHat, Activity, Flame, TrendingUp, Target, Edit, Sparkles, Filter, X, BarChart2 } from 'lucide-react';
+import { Search, ShoppingCart, Star, Plus, Minus, ChevronRight, Menu, Activity, Flame, TrendingUp, Target, Edit, Sparkles, Filter, X, BarChart2 } from 'lucide-react';
 import toast, { Toaster } from 'react-hot-toast';
 import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import Draggable from 'react-draggable';
 import { History, Package, Clock } from 'lucide-react';
+import NutriBot from '../components/NutriBot';
 
 export default function CustomerDashboard() {
     const { user, signOut } = useAuth();
     const navigate = useNavigate();
     const location = useLocation();
     const currentPath = location.pathname;
-    const { restaurantId } = useParams();
+    const { id } = useParams();
     const queryParams = new URLSearchParams(location.search);
     const highlightItemId = queryParams.get('highlightItem');
 
@@ -25,6 +26,8 @@ export default function CustomerDashboard() {
     const [sortBy, setSortBy] = useState('rating');
     const [isCartOpen, setIsCartOpen] = useState(false);
     const [isDraggingCart, setIsDraggingCart] = useState(false);
+    const [showClearCartModal, setShowClearCartModal] = useState(false);
+    const [pendingCartItem, setPendingCartItem] = useState(null);
 
     // Filter States
     const [filters, setFilters] = useState({
@@ -177,20 +180,38 @@ export default function CustomerDashboard() {
                 }
 
                 // 2. Resolve Selection from URL
-                if (restaurantId) {
-                    const target = currentRestaurants.find(r => String(r.id) === String(restaurantId));
+                if (id) {
+                    // Skip if we already have the correct restaurant loaded (e.g. set directly
+                    // by handleSearchClick) and there's no dish highlight to apply.
+                    if (
+                        selectedRestaurant &&
+                        String(selectedRestaurant.id) === String(id) &&
+                        !highlightItemId
+                    ) {
+                        return;
+                    }
+
+                    // Primary lookup: find in the approved restaurants list
+                    let target = currentRestaurants.find(r => String(r.id) === String(id));
+
+                    // Fallback: use the restaurant object passed directly via navigate() state
+                    if (!target) {
+                        const stateRestaurant = location.state?.restaurant;
+                        if (stateRestaurant && String(stateRestaurant.id) === String(id)) {
+                            target = stateRestaurant;
+                        }
+                    }
+
                     if (target) {
                         setSelectedRestaurant(target);
                         fetchMenu(target.id, false);
                         window.scrollTo({ top: 0, behavior: 'smooth' });
+                    } else {
+                        console.warn('[NutriKart] Restaurant not found for id:', id);
                     }
                 } else {
                     setSelectedRestaurant(null);
                     setMenuItems([]);
-                    // Reset scroll for home
-                    if (currentPath === '/home' || currentPath === '/') {
-                        // Keep scroll if user just clicked back, but usually we want to see top
-                    }
                 }
             } catch (err) {
                 console.error('Navigation Sync Error:', err);
@@ -200,7 +221,7 @@ export default function CustomerDashboard() {
         };
 
         syncNavigationState();
-    }, [restaurantId, highlightItemId, currentPath]);
+    }, [id, highlightItemId, currentPath]);
 
     const fetchMenu = async (restaurantId, shouldClearCart = false) => {
         setMenuLoading(true);
@@ -239,7 +260,33 @@ export default function CustomerDashboard() {
     const handleRestaurantSelect = (restaurant) => {
         console.log("Restaurant ID Select:", restaurant.id);
         navigate(`/restaurant/${restaurant.id}`);
-        // Logic handled by useEffect on restaurantId
+        // Logic handled by useEffect on id
+    };
+
+    const handleSearchClick = (result) => {
+        console.log("Clicked search result:", result);
+
+        // Determine type by structure — dishes have restaurant_id, restaurants don't.
+        // This works even if the 'type' field is missing from the API response.
+        const parentRestaurantId = result.restaurant_id || result.restaurantId;
+        const isRestaurant = !parentRestaurantId && !!result.id;
+
+        if (isRestaurant) {
+            // --- RESTAURANT CLICK ---
+            // Immediately set state so the restaurant page shows without waiting
+            // for the async syncNavigationState lookup. Much faster UX.
+            setSelectedRestaurant(result);
+            fetchMenu(result.id, false);
+            navigate(`/restaurant/${result.id}`, { state: { restaurant: result } });
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        } else if (parentRestaurantId) {
+            // --- DISH CLICK ---
+            // Navigate to the parent restaurant and highlight the dish
+            navigate(
+                `/restaurant/${parentRestaurantId}?highlightItem=${result.id}`,
+                { state: { restaurant: { id: parentRestaurantId } } }
+            );
+        }
     };
 
     const [isHeroSearchFocused, setIsHeroSearchFocused] = useState(false);
@@ -326,17 +373,47 @@ export default function CustomerDashboard() {
             return;
         }
 
-        setCart(prev => {
-            const rId = selectedRestaurant ? selectedRestaurant.id : (item.restaurantId || item.restaurant_id || 'generic-vendor');
-            const rName = selectedRestaurant ? selectedRestaurant.name : (item.restaurantName || 'Direct Vendor Dish');
-            const existing = prev.find(i => i.id === item.id && i.restaurantId === rId);
-            if (existing) {
-                toast.success('Quantity increased!');
-                return prev.map(i => (i.id === item.id && i.restaurantId === rId) ? { ...i, qty: i.qty + 1 } : i);
+        const rId = selectedRestaurant ? selectedRestaurant.id : (item.restaurantId || item.restaurant_id || 'generic-vendor');
+        const rName = selectedRestaurant ? selectedRestaurant.name : (item.restaurantName || 'Direct Vendor Dish');
+
+        // SINGLE RESTAURANT RESTRICTION CHECK
+        if (cart.length > 0) {
+            const existingRId = cart[0].restaurantId || cart[0].restaurant_id;
+            if (String(existingRId) !== String(rId)) {
+                setPendingCartItem({ ...item, restaurantId: rId, restaurantName: rName, restaurant_id: rId });
+                setShowClearCartModal(true);
+                return;
             }
-            toast.success(`${item.name || 'Item'} added to cart!`);
+        }
+
+        executeAddToCart(item, rId, rName);
+    };
+
+    const executeAddToCart = (item, rId, rName) => {
+        setCart(prev => {
+            const existing = prev.find(i => i.id === item.id && (i.restaurantId === rId || i.restaurant_id === rId));
+            if (existing) {
+                toast.success('Quantity increased!', {
+                    icon: '🚀',
+                    style: { borderRadius: '10px', background: '#333', color: '#fff' }
+                });
+                return prev.map(i => (i.id === item.id && (i.restaurantId === rId || i.restaurant_id === rId)) ? { ...i, qty: i.qty + 1 } : i);
+            }
+            toast.success(`${item.name || 'Item'} added to cart!`, {
+                icon: '🛒',
+                style: { borderRadius: '10px', background: '#333', color: '#fff' }
+            });
             return [...prev, { ...item, qty: 1, restaurantId: rId, restaurantName: rName, restaurant_id: rId }];
         });
+    };
+
+    const confirmClearCart = () => {
+        if (!pendingCartItem) return;
+        const { restaurantId, restaurantName, ...item } = pendingCartItem;
+        setCart([{ ...item, qty: 1, restaurantId, restaurantName, restaurant_id: restaurantId }]);
+        setShowClearCartModal(false);
+        setPendingCartItem(null);
+        toast.success(`Cart cleared and item from ${restaurantName} added!`);
     };
 
     const updateQty = (id, delta, restaurantId) => {
@@ -527,14 +604,14 @@ export default function CustomerDashboard() {
                                                             <span className="text-[10px] bg-orange-100 text-orange-600 px-1.5 py-0.5 rounded font-bold">{searchSuggestions.dishes.length}</span>
                                                         </div>
                                                         {searchSuggestions.dishes.map(d => (
-                                                            <div key={d.id} onClick={() => { 
-                                                                const rid = d.restaurant_id || d.restaurantId;
-                                                                console.log("Dish Search Select - Restaurant ID:", rid, "Item ID:", d.id);
-                                                                addRecentSearch(searchTerm); 
-                                                                navigate(`/restaurant/${rid}?highlightItem=${d.id}`); 
-                                                                setSearchTerm(''); 
-                                                                setIsHeroSearchFocused(false); 
-                                                            }} className="flex items-center gap-3 p-2 hover:bg-orange-50 rounded-lg cursor-pointer transition-colors group">
+                                                            <div key={d.id} 
+                                                                 onClick={() => {
+                                                                    addRecentSearch(searchTerm);
+                                                                    handleSearchClick(d);
+                                                                    setSearchTerm('');
+                                                                    setIsHeroSearchFocused(false);
+                                                                 }} 
+                                                                 className="flex items-center gap-3 p-2 hover:bg-orange-50 rounded-lg cursor-pointer transition-colors group">
                                                                 <div className="w-12 h-12 shrink-0 rounded-md overflow-hidden relative">
                                                                     <img src={d.image_url} alt="" className="w-full h-full object-cover group-hover:scale-110 transition-transform" />
                                                                 </div>
@@ -560,13 +637,14 @@ export default function CustomerDashboard() {
                                                             <h4 className="text-[11px] font-black text-gray-400 uppercase tracking-wider">Restaurants</h4>
                                                         </div>
                                                         {searchSuggestions.restaurants.map(r => (
-                                                            <div key={r.id} onClick={() => { 
-                                                                console.log("Restaurant Search Select - ID:", r.id);
-                                                                addRecentSearch(searchTerm); 
-                                                                navigate(`/restaurant/${r.id}`); 
-                                                                setSearchTerm(''); 
-                                                                setIsHeroSearchFocused(false); 
-                                                            }} className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg cursor-pointer transition-colors">
+                                                            <div key={r.id} 
+                                                                 onClick={() => {
+                                                                    addRecentSearch(searchTerm);
+                                                                    handleSearchClick(r);
+                                                                    setSearchTerm('');
+                                                                    setIsHeroSearchFocused(false);
+                                                                 }} 
+                                                                 className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg cursor-pointer transition-colors">
                                                                 <img src={r.restaurant_img_url} alt="" className="w-10 h-10 rounded-full object-cover border border-gray-100" />
                                                                 <div className="flex-1 overflow-hidden">
                                                                     <p className="text-sm font-bold text-gray-900 truncate">{r.name} — {r.address || 'Hyderabad'}</p>
@@ -636,11 +714,7 @@ export default function CustomerDashboard() {
                                         return (
                                                 <div
                                                     key={item.id}
-                                                    onClick={() => {
-                                                        const rid = item.restaurant_id || item.restaurantId;
-                                                        console.log("Navigating to Restaurant:", rid, "Highlighting Item:", item.id);
-                                                        navigate(`/restaurant/${rid}?highlightItem=${item.id}`);
-                                                    }}
+                                                    onClick={() => handleSearchClick(item)}
                                                     className="min-w-[240px] md:min-w-[280px] bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 hover:shadow-xl transition-all flex flex-col group cursor-pointer"
                                                 >
                                                 <div className="relative h-40 w-full shrink-0 overflow-hidden">
@@ -700,32 +774,7 @@ export default function CustomerDashboard() {
                             `}</style>
                         </div>
 
-                        {/* 1️⃣ Browse by Category */}
-                        <div className="mb-14">
-                            <div className="flex items-center gap-3 mb-6">
-                                <ChefHat className="w-7 h-7 text-[#ea5f07]" strokeWidth={2.5} />
-                                <h2 className="text-[1.65rem] font-bold text-[#111827]">Browse by Category</h2>
-                            </div>
-                            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-5">
-                                {[
-                                    { name: 'Breakfast', icon: '☀️', color: 'from-amber-200 to-orange-400' },
-                                    { name: 'Lunch', icon: '🍱', color: 'from-emerald-200 to-green-500' },
-                                    { name: 'Dinner', icon: '🌙', color: 'from-blue-300 to-indigo-500' },
-                                    { name: 'Snacks', icon: '🍿', color: 'from-pink-300 to-rose-400' },
-                                    { name: 'Desserts', icon: '🍰', color: 'from-purple-300 to-fuchsia-400' },
-                                    { name: 'Beverages', icon: '🥤', color: 'from-cyan-200 to-blue-400' }
-                                ].map((cat, idx) => (
-                                    <div key={idx} onClick={() => {
-                                        setSearchTerm(cat.name);
-                                        window.scrollTo({ top: 0, behavior: 'smooth' });
-                                        setTimeout(() => { document.querySelector('input[placeholder="Search restaurants or food items"]')?.focus(); }, 100);
-                                    }} className="bg-white rounded-2xl border border-gray-100 p-6 flex flex-col items-center justify-center gap-4 cursor-pointer hover:shadow-xl hover:-translate-y-1 transition-all duration-300">
-                                        <div className={`w-16 h-16 rounded-full flex items-center justify-center text-3xl bg-gradient-to-br ${cat.color} shadow-md text-white`}>{cat.icon}</div>
-                                        <span className="font-bold text-gray-700 text-[14px]">{cat.name}</span>
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
+
 
                         {/* ⭐ Top Rated Restaurants */}
                         <div className="mb-14">
@@ -743,7 +792,7 @@ export default function CustomerDashboard() {
                             ) : (
                                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                                     {topRatedRestaurants.map(rest => (
-                                        <div key={rest.id} onClick={() => handleRestaurantSelect(rest)} className="bg-white rounded-2xl p-4 border border-gray-100 hover:shadow-xl transition-all cursor-pointer flex gap-4">
+                                        <div key={rest.id} onClick={() => handleSearchClick(rest)} className="bg-white rounded-2xl p-4 border border-gray-100 hover:shadow-xl transition-all cursor-pointer flex gap-4">
                                             <div className="w-24 h-24 rounded-xl overflow-hidden shrink-0">
                                                 <img src={rest.restaurant_img_url} className="w-full h-full object-cover" alt={rest.name} />
                                             </div>
@@ -829,11 +878,7 @@ export default function CustomerDashboard() {
                                             return (
                                                 <div
                                                     key={dish.id}
-                                                    onClick={() => {
-                                                        const rid = dish.restaurant_id || dish.restaurantId;
-                                                        console.log("Navigating to Restaurant:", rid, "Highlighting Item:", dish.id);
-                                                        navigate(`/restaurant/${rid}?highlightItem=${dish.id}`);
-                                                    }}
+                                                    onClick={() => handleSearchClick(dish)}
                                                     className="bg-white rounded-2xl overflow-hidden shadow-sm border border-gray-100 hover:shadow-xl hover:-translate-y-1 transition-all duration-300 flex flex-col group cursor-pointer"
                                                 >
                                                     {/* Image */}
@@ -1115,7 +1160,7 @@ export default function CustomerDashboard() {
                                             </div>
                                         ) : (
                                             restaurants.map(rest => (
-                                                <div key={rest.id} onClick={() => handleRestaurantSelect(rest)} className="bg-white rounded-2xl p-4 border border-gray-100 hover:shadow-xl transition-all cursor-pointer flex gap-4 group">
+                                                <div key={rest.id} onClick={() => handleSearchClick(rest)} className="bg-white rounded-2xl p-4 border border-gray-100 hover:shadow-xl transition-all cursor-pointer flex gap-4 group">
                                                     <div className="w-24 h-24 rounded-xl overflow-hidden shrink-0">
                                                         <img src={rest.restaurant_img_url} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" alt={rest.name} />
                                                     </div>
@@ -1339,6 +1384,37 @@ export default function CustomerDashboard() {
                 </>
             )}
 
+            {/* CLEAR CART MODAL (SWIGGY/ZOMATO STYLE) */}
+            {showClearCartModal && (
+                <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4">
+                    <div className="absolute inset-0 bg-black/60 backdrop-blur-sm" onClick={() => setShowClearCartModal(false)}></div>
+                    <div className="bg-white rounded-[24px] w-full max-w-[400px] relative z-10 shadow-2xl overflow-hidden p-8 text-center animate-in zoom-in duration-300">
+                        <div className="w-16 h-16 bg-orange-50 rounded-full flex items-center justify-center mx-auto mb-6">
+                            <ShoppingCart className="w-8 h-8 text-[#ea5f07]" />
+                        </div>
+                        <h3 className="text-xl font-black text-gray-900 mb-3">Replace cart items?</h3>
+                        <p className="text-gray-500 text-sm mb-8 leading-relaxed">
+                            Your cart contains items from <span className="font-bold text-gray-900">{cart[0].restaurantName || 'another restaurant'}</span>. 
+                            Clear your cart to add this item from <span className="font-bold text-gray-900">{pendingCartItem?.restaurantName}</span>.
+                        </p>
+                        <div className="flex flex-col gap-3">
+                            <button 
+                                onClick={confirmClearCart}
+                                className="w-full py-4 bg-[#ea5f07] text-white font-bold rounded-xl hover:bg-[#d65206] transition-colors shadow-lg shadow-orange-200"
+                            >
+                                CLEAR CART & ADD
+                            </button>
+                            <button 
+                                onClick={() => setShowClearCartModal(false)}
+                                className="w-full py-4 bg-gray-50 text-gray-500 font-bold rounded-xl hover:bg-gray-100 transition-colors"
+                            >
+                                CANCEL
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            )}
+            <NutriBot />
         </div>
     );
 }

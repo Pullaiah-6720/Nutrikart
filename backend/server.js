@@ -22,6 +22,7 @@ app.use('/api/vendor', require('./src/routes/vendorRoutes'));
 app.use('/api/food', require('./src/routes/foodRoutes'));
 app.use('/api/orders', require('./src/routes/orderRoutes'));
 app.use('/api/delivery', require('./src/routes/deliveryRoutes'));
+app.use('/api/nutribot', require('./src/routes/nutribotRoutes'));
 
 // 404 Route
 app.use((req, res, next) => {
@@ -37,3 +38,7 @@ app.use((err, req, res, next) => {
 app.listen(PORT, () => {
     console.log(`NutriKart Server running: http://localhost:${PORT}`);
 });
+ 
+// Trigger restart
+ 
+// Trigger restart

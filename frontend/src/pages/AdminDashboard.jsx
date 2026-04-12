@@ -85,13 +85,62 @@ export default function AdminDashboard() {
     };
 
     const statusMeta = {
-        placed:    { bg: '#fffbeb', text: '#92400e', dot: '#f59e0b', label: 'New Order' },
-        confirmed: { bg: '#eff6ff', text: '#1e40af', dot: '#3b82f6', label: 'Confirmed' },
-        preparing: { bg: '#fff7ed', text: '#9a3412', dot: '#ea580c', label: 'Preparing' },
-        picked:    { bg: '#f0fdf4', text: '#14532d', dot: '#22c55e', label: 'Picked Up' },
-        delivered: { bg: '#f0fdf4', text: '#14532d', dot: '#16a34a', label: 'Delivered' },
-        rejected:  { bg: '#fef2f2', text: '#991b1b', dot: '#ef4444', label: 'Rejected' },
+        placed:            { bg: '#fffbeb', text: '#b45309', dot: '#f59e0b', label: 'New Order' },
+        confirmed:         { bg: '#eff6ff', text: '#1e40af', dot: '#3b82f6', label: 'Confirmed' },
+        preparing:         { bg: '#fff7ed', text: '#9a3412', dot: '#ea580c', label: 'Preparing' },
+        ready_for_pickup:  { bg: '#fdf4ff', text: '#701a75', dot: '#d946ef', label: 'Ready for Pickup' },
+        assigned_to_rider: { bg: '#ecfdf5', text: '#065f46', dot: '#10b981', label: 'Rider Assigned' },
+        picked_up:         { bg: '#f0fdf4', text: '#14532d', dot: '#22c55e', label: 'Picked Up (In Transit)' },
+        out_for_delivery:  { bg: '#eef2ff', text: '#3730a3', dot: '#6366f1', label: 'Out for Delivery' },
+        delivered:         { bg: '#f0fdf4', text: '#166534', dot: '#16a34a', label: 'Delivered' },
+        rejected:          { bg: '#fef2f2', text: '#991b1b', dot: '#ef4444', label: 'Rejected' },
+        undelivered:       { bg: '#fff1f2', text: '#be123c', dot: '#f43f5e', label: 'Failed' },
     };
+
+    function TrackingStepper({ status }) {
+        const TRACK_STEPS = [
+            { key: 'placed',            emoji: '🛒', label: 'Placed' },
+            { key: 'confirmed',         emoji: '✅', label: 'Confirmed' },
+            { key: 'preparing',         emoji: '👨‍🍳', label: 'Preparing' },
+            { key: 'ready_for_pickup',  emoji: '🥡', label: 'Ready' },
+            { key: 'assigned_to_rider', emoji: '🛵', label: 'Assigned' },
+            { key: 'picked_up',         emoji: '📦', label: 'Picked' },
+            { key: 'out_for_delivery',  emoji: '⚡', label: 'On Way' },
+            { key: 'delivered',         emoji: '🎉', label: 'Delivered' },
+        ];
+        const currentIdx = TRACK_STEPS.findIndex(s => s.key === status);
+        if (currentIdx === -1) return null;
+
+        return (
+            <div style={{ display: 'flex', alignItems: 'center', margin: '15px 0', overflowX: 'auto', paddingBottom: '8px', WebkitOverflowScrolling: 'touch' }}>
+                {TRACK_STEPS.map((step, idx) => {
+                    const done = idx <= currentIdx;
+                    const active = idx === currentIdx;
+                    return (
+                        <div key={step.key} style={{ display: 'flex', alignItems: 'center' }}>
+                            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', minWidth: '40px' }}>
+                                <div style={{
+                                    width: '24px', height: '24px', borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '11px',
+                                    border: '2px solid',
+                                    background: active ? 'var(--primary)' : (done ? '#22c55e' : 'rgba(255,255,255,0.05)'),
+                                    borderColor: active ? 'var(--primary)' : (done ? '#22c55e' : 'rgba(255,255,255,0.1)'),
+                                    color: (done || active) ? '#fff' : '#555',
+                                    transition: 'all 0.3s ease',
+                                    boxShadow: active ? '0 0 10px var(--primary-glow)' : 'none'
+                                }}>
+                                    {step.emoji}
+                                </div>
+                                <span style={{ fontSize: '7px', fontWeight: 800, marginTop: '4px', textAlign: 'center', color: active ? 'var(--primary)' : (done ? '#22c55e' : '#444'), textTransform: 'uppercase', letterSpacing: '0.05em' }}>{step.label}</span>
+                            </div>
+                            {idx < TRACK_STEPS.length - 1 && (
+                                <div style={{ width: '12px', height: '2px', background: idx < currentIdx ? '#22c55e' : 'rgba(255,255,255,0.1)', margin: '0 2px', marginTop: '-12px' }}></div>
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
+        );
+    }
 
     const fetchDishes = async () => {
         try {
@@ -128,6 +177,13 @@ export default function AdminDashboard() {
             fetchMetrics();
         }
     }, [activeTab, page, statusFilter, search]);
+
+    useEffect(() => {
+        if (activeTab !== 'orders') return;
+        // Auto-refresh orders every 30 seconds for real-time tracking
+        const interval = setInterval(fetchOrders, 30000);
+        return () => clearInterval(interval);
+    }, [activeTab]);
 
     const handleAction = async (id, action) => {
         try {
@@ -518,8 +574,24 @@ export default function AdminDashboard() {
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
                             {orders.map(ord => {
                                 const sc = statusMeta[ord.status] || statusMeta.placed;
+                                const isLive = ['assigned_to_rider', 'picked_up', 'out_for_delivery'].includes(ord.status);
                                 return (
-                                    <div key={ord.id} style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '12px', padding: '18px 22px' }}>
+                                    <div key={ord.id} style={{ 
+                                        background: 'rgba(255,255,255,0.04)', 
+                                        border: isLive ? '1px solid rgba(234, 95, 7, 0.4)' : '1px solid rgba(255,255,255,0.08)', 
+                                        borderRadius: '16px', 
+                                        padding: '18px 22px',
+                                        boxShadow: isLive ? '0 0 20px rgba(234, 95, 7, 0.05)' : 'none',
+                                        overflow: 'hidden',
+                                        position: 'relative'
+                                    }}>
+                                        {isLive && (
+                                            <div style={{
+                                                position: 'absolute', top: 0, left: 0, right: 0, height: '3px',
+                                                background: 'linear-gradient(90deg, #ea5f07, #f59e0b)',
+                                                animation: 'pulse 2s infinite'
+                                            }} />
+                                        )}
                                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
                                             <div>
                                                 <span style={{ fontWeight: 700, fontSize: '0.95rem', color: '#fff' }}>Order #{ord.id?.slice(-6).toUpperCase()}</span>
@@ -532,9 +604,15 @@ export default function AdminDashboard() {
                                                 {sc.label}
                                             </span>
                                         </div>
+
+                                        <TrackingStepper status={ord.status} />
+
                                         <div style={{ display: 'flex', gap: '24px', marginBottom: '12px', flexWrap: 'wrap' }}>
                                             <span style={{ fontSize: '0.85rem', color: '#aaa' }}>👤 <strong style={{ color: '#ddd' }}>{ord.user?.full_name || ord.customer?.full_name || 'N/A'}</strong></span>
                                             <span style={{ fontSize: '0.85rem', color: '#aaa' }}>🏪 <strong style={{ color: '#ddd' }}>{ord.restaurant?.name || 'N/A'}</strong></span>
+                                            {ord.rider?.full_name && (
+                                                <span style={{ fontSize: '0.85rem', color: '#fb923c', fontWeight: 700 }}>🛵 {ord.rider.full_name}</span>
+                                            )}
                                             <span style={{ fontSize: '0.85rem', color: '#aaa' }}>💳 {ord.payment_type || 'COD'}</span>
                                         </div>
                                         {ord.order_items && ord.order_items.length > 0 && (

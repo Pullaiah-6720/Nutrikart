@@ -179,12 +179,38 @@ export default function MealPlanner() {
 
         if (allMeals.length === 0) return;
 
+        // SINGLE RESTAURANT VALIDATION
+        const restaurantIds = [...new Set(allMeals.map(item => item.restaurant_id || item.restaurantId))];
+        if (restaurantIds.length > 1) {
+            toast.error("Your meal plan for this day contains items from multiple restaurants. Please order items from one restaurant at a time.", {
+                duration: 5000,
+                style: { borderRadius: '15px', background: '#333', color: '#fff', fontWeight: 'bold' }
+            });
+            return;
+        }
+
+        const targetRId = restaurantIds[0];
+
         try {
             const stored = localStorage.getItem('nutrikart_active_cart');
             let cart = stored ? JSON.parse(stored) : [];
 
+            // Check if existing cart has items from a different restaurant
+            if (cart.length > 0) {
+                const existingRId = cart[0].restaurantId || cart[0].restaurant_id;
+                if (String(existingRId) !== String(targetRId)) {
+                    // Fail gracefully with instructions (matching Swiggy/Zomato behavior)
+                    toast.error("Your cart already contains items from another restaurant. Clear your cart to add these meals.", {
+                        duration: 5000,
+                        style: { borderRadius: '15px', background: '#333', color: '#fff', fontWeight: 'bold' }
+                    });
+                    navigate('/home?openCart=true'); 
+                    return;
+                }
+            }
+
             allMeals.forEach(item => {
-                const rId = item.restaurant_id || 'rid123';
+                const rId = targetRId;
                 const existing = cart.find(i => i.id === item.id && (i.restaurantId === rId || i.restaurant_id === rId));
                 if (existing) {
                     existing.qty += 1;
@@ -195,11 +221,14 @@ export default function MealPlanner() {
 
             localStorage.setItem('nutrikart_active_cart', JSON.stringify(cart));
             window.dispatchEvent(new Event('cart-updated'));
-            toast.success(`Added ${allMeals.length} items to cart!`);
+            toast.success(`Success! Added ${allMeals.length} items to your cart.`, {
+                icon: '🛒',
+                style: { borderRadius: '15px', background: '#333', color: '#fff', fontWeight: 'bold' }
+            });
             navigate('/home?openCart=true');
         } catch (e) {
             console.error("Failed to order meals", e);
-            toast.error("Failed to add items to cart.");
+            toast.error("An error occurred while adding items to cart.");
         }
     };
 

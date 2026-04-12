@@ -96,6 +96,7 @@ exports.globalSearch = async (req, res) => {
         const { data: restaurants, error: restError } = await supabase
             .from('restaurants')
             .select('*')
+            .eq('status', 'approved')
             .ilike('name', `%${query}%`)
             .limit(5);
 
@@ -108,12 +109,15 @@ exports.globalSearch = async (req, res) => {
             restaurantName: d.restaurant?.name || 'Unknown Restaurant',
             restaurantAddress: d.restaurant?.address || 'Hyderabad',
             non_veg: d.nutrients?.non_veg !== undefined ? d.nutrients.non_veg : 1,
-            tags: d.nutrients?.non_veg === 0 ? ['Vegetarian'] : ['Non-Veg']
+            tags: d.nutrients?.non_veg === 0 ? ['Vegetarian'] : ['Non-Veg'],
+            type: "dish",
+            restaurant_id: d.restaurant_id // Explicitly ensuring it is available
         }));
 
         const formattedRestaurants = (restaurants || []).map(r => ({
             ...r,
-            restaurant_img_url: r.restaurant_logo || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=500'
+            restaurant_img_url: r.restaurant_logo || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=500',
+            type: "restaurant"
         }));
 
         res.status(200).json({
@@ -179,7 +183,8 @@ exports.getPopularDishes = async (req, res) => {
                     non_veg: picked.nutrients?.non_veg !== undefined ? picked.nutrients.non_veg : 1,
                     tags: picked.nutrients?.non_veg === 0 ? ['Vegetarian'] : ['Non-Veg'],
                     // How many restaurants serve this dish
-                    restaurant_count: candidates.length
+                    restaurant_count: candidates.length,
+                    type: "dish"
                 };
             });
 
@@ -276,7 +281,8 @@ exports.getBestOptions = async (req, res) => {
                     image_url: item.image_url || item.nutrients?.image_url || 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500',
                     restaurantName: item.restaurant?.name || 'Unknown Restaurant',
                     restaurantAddress: item.restaurant?.address || 'Hyderabad',
-                    non_veg: item.nutrients?.non_veg !== undefined ? item.nutrients.non_veg : 1
+                    non_veg: item.nutrients?.non_veg !== undefined ? item.nutrients.non_veg : 1,
+                    type: "dish"
                 };
             });
 
@@ -300,7 +306,8 @@ exports.getTopRated = async (req, res) => {
 
         const formatted = (data || []).map(r => ({
             ...r,
-            restaurant_img_url: r.restaurant_logo || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=500'
+            restaurant_img_url: r.restaurant_logo || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=500',
+            type: "restaurant"
         }));
 
         res.status(200).json(formatted);
