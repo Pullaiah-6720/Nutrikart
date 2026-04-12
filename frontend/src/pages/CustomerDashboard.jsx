@@ -48,6 +48,7 @@ export default function CustomerDashboard() {
     const [orderPlacing, setOrderPlacing] = useState(false);
     const [orders, setOrders] = useState([]);
     const [loadingOrders, setLoadingOrders] = useState(false);
+    const [deliveryAddress, setDeliveryAddress] = useState('');
     const [popularDishes, setPopularDishes] = useState([]);
     const [loadingPopular, setLoadingPopular] = useState(true);
     const [bestOptions, setBestOptions] = useState([]);
@@ -108,7 +109,7 @@ export default function CustomerDashboard() {
         fetchTopRated();
     }, []);
 
-    // Fetch orders if on /orders path
+    // Fetch orders if on /orders path — auto-refreshes every 30 seconds
     useEffect(() => {
         if (currentPath === '/orders' && user) {
             const fetchOrders = async () => {
@@ -129,6 +130,9 @@ export default function CustomerDashboard() {
                 }
             };
             fetchOrders();
+            // Auto-refresh every 30 seconds so customer sees live status changes
+            const interval = setInterval(fetchOrders, 30000);
+            return () => clearInterval(interval);
         }
     }, [currentPath, user]);
 
@@ -361,6 +365,10 @@ export default function CustomerDashboard() {
     const handlePlaceOrder = async () => {
         if (!user) { navigate('/login'); return; }
         if (cart.length === 0) return;
+        if (!deliveryAddress.trim()) {
+            toast.error('Please enter your delivery address.');
+            return;
+        }
         setOrderPlacing(true);
         try {
             const token = await getAuthToken();
@@ -373,7 +381,7 @@ export default function CustomerDashboard() {
             }, {});
 
             const orderPromises = Object.keys(cartByRestaurant).map(async (rid) => {
-                const orderData = { restaurant_id: rid, total_amount: cartByRestaurant[rid].total, payment_type: 'COD', items: cartByRestaurant[rid].items };
+                const orderData = { restaurant_id: rid, total_amount: cartByRestaurant[rid].total, payment_type: 'COD', items: cartByRestaurant[rid].items, delivery_address: deliveryAddress.trim() };
                 const res = await fetch(`${VITE_API_BASE_URL}/orders/place`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
@@ -389,6 +397,7 @@ export default function CustomerDashboard() {
             localStorage.setItem('nutrikart_has_ordered', 'true');
             setHasOrdered(true);
             setCart([]);
+            setDeliveryAddress('');
             setIsCartOpen(false);
             setSelectedRestaurant(null);
         } catch (err) {
@@ -1018,67 +1027,155 @@ export default function CustomerDashboard() {
                                         </div>
                                     ) : (
                                         <div className="space-y-6">
-                                            {orders.map((order) => (
-                                                <div key={order.id} className="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden hover:shadow-md transition-shadow">
-                                                    <div className="p-6">
-                                                        <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
-                                            <div>
-                                                                <h4 className="text-xl font-black text-gray-900 mb-1">{order.restaurantName}</h4>
-                                                                <div className="flex items-center gap-2 text-sm text-gray-500">
-                                                                    <Clock className="w-4 h-4" />
-                                                                    {new Date(order.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                                                                </div>
-                                                            </div>
-                                                            <div className="flex flex-col items-end gap-1">
-                                                                <span className={`px-4 py-1.5 rounded-full text-[11px] font-black uppercase tracking-tighter shadow-sm ${
-                                                                    order.status === 'delivered' ? 'bg-green-100 text-green-700' :
-                                                                    order.status === 'rejected' || order.status === 'undelivered' ? 'bg-red-100 text-red-700' :
-                                                                    order.status === 'out_for_delivery' || order.status === 'picked_up' ? 'bg-indigo-100 text-indigo-700' :
-                                                                    'bg-orange-100 text-orange-700'
-                                                                }`}>
-                                                                    {(() => {
-                                                                        switch(order.status) {
-                                                                            case 'placed': return '🛒 Order Placed';
-                                                                            case 'confirmed': return '✅ Restaurant Confirmed';
-                                                                            case 'preparing': return '👨‍🍳 Chef is Preparing';
-                                                                            case 'ready_for_pickup': return '🥡 Food is Ready!';
-                                                                            case 'assigned_to_rider': return '🛵 Partner Assigned';
-                                                                            case 'picked_up': return '📦 Rider Picked Up';
-                                                                            case 'out_for_delivery': return '⚡ Out for Delivery';
-                                                                            case 'delivered': return '📦 Delivered Successfully';
-                                                                            case 'undelivered': return '❌ Delivery Failed';
-                                                                            case 'rejected': return '🚫 Rejected';
-                                                                            default: return order.status?.toUpperCase();
-                                                                        }
-                                                                    })()}
-                                                                </span>
-                                                                <span className="text-sm font-bold text-gray-400 mt-1">
-                                                                    {order.status === 'preparing' ? 'Chef is working on it!' :
-                                                                        order.status === 'ready_for_pickup' ? 'Waiting for pickup.' :
-                                                                        order.status === 'out_for_delivery' ? 'Food is coming fast!' :
-                                                                        order.status === 'delivered' ? 'Enjoy your meal!' : 
-                                                                        'Processing order...'}
-                                                                </span>
-                                                            </div>
-                                                            <div className="text-right">
-                                                                <span className="text-2xl font-black text-gray-900 block">₹{order.total_amount}</span>
-                                                            </div>
-                                                        </div>
+                                            {orders.map((order) => {
+                                                // ── Tracking stepper definition ──
+                                                const TRACK_STEPS = [
+                                                    { key: 'placed',            emoji: '🛒', label: 'Placed' },
+                                                    { key: 'confirmed',         emoji: '✅', label: 'Confirmed' },
+                                                    { key: 'preparing',         emoji: '👨‍🍳', label: 'Preparing' },
+                                                    { key: 'ready_for_pickup',  emoji: '🥡', label: 'Ready' },
+                                                    { key: 'assigned_to_rider', emoji: '🛵', label: 'Rider Assigned' },
+                                                    { key: 'picked_up',         emoji: '📦', label: 'Picked Up' },
+                                                    { key: 'out_for_delivery',  emoji: '⚡', label: 'On the Way' },
+                                                    { key: 'delivered',         emoji: '🎉', label: 'Delivered' },
+                                                ];
+                                                const ORDER_SEQUENCE = TRACK_STEPS.map(s => s.key);
+                                                const currentIdx = ORDER_SEQUENCE.indexOf(order.status);
+                                                const isTerminal = ['undelivered', 'rejected'].includes(order.status);
 
-                                                        <div className="space-y-3 pt-4 border-t border-gray-50">
-                                                            {order.items.map((item, idx) => (
-                                                                <div key={idx} className="flex justify-between items-center text-sm">
-                                                                    <span className="text-gray-700 font-medium">
-                                                                        {item.quantity} x {item.name}
-                                                                    </span>
-                                                                    <span className="text-gray-500">₹{item.price * item.quantity}</span>
+                                                const statusSubtitle = {
+                                                    placed:            'Waiting for restaurant to confirm.',
+                                                    confirmed:         'Restaurant accepted your order!',
+                                                    preparing:         'Chef is working on it! 🍳',
+                                                    ready_for_pickup:  'Food is ready, waiting for rider.',
+                                                    assigned_to_rider: order.riderName ? `🛵 ${order.riderName} is on the way to pick up!` : '🛵 Rider assigned, heading to restaurant.',
+                                                    picked_up:         order.riderName ? `📦 ${order.riderName} has picked up your order!` : '📦 Rider has picked up your order!',
+                                                    out_for_delivery:  order.riderName ? `⚡ ${order.riderName} is heading to you!` : '⚡ Your food is on the way!',
+                                                    delivered:         'Enjoy your meal! 🎉',
+                                                    undelivered:       'Delivery failed. Contact support.',
+                                                    rejected:          'Order was rejected by the restaurant.',
+                                                };
+
+                                                const statusBadgeColor =
+                                                    order.status === 'delivered' ? 'bg-green-100 text-green-700' :
+                                                    ['rejected', 'undelivered'].includes(order.status) ? 'bg-red-100 text-red-700' :
+                                                    ['out_for_delivery', 'picked_up'].includes(order.status) ? 'bg-indigo-100 text-indigo-700' :
+                                                    order.status === 'assigned_to_rider' ? 'bg-orange-100 text-orange-700' :
+                                                    'bg-yellow-100 text-yellow-700';
+
+                                                const statusLabel = {
+                                                    placed:            '🛒 Order Placed',
+                                                    confirmed:         '✅ Restaurant Confirmed',
+                                                    preparing:         '👨‍🍳 Chef is Preparing',
+                                                    ready_for_pickup:  '🥡 Food is Ready!',
+                                                    assigned_to_rider: '🛵 Rider Assigned',
+                                                    picked_up:         '📦 Rider Picked Up',
+                                                    out_for_delivery:  '⚡ Out for Delivery',
+                                                    delivered:         '🎉 Delivered!',
+                                                    undelivered:       '❌ Delivery Failed',
+                                                    rejected:          '🚫 Rejected',
+                                                }[order.status] || order.status?.toUpperCase();
+
+                                                return (
+                                                    <div key={order.id} className={`bg-white rounded-2xl border shadow-sm overflow-hidden transition-shadow hover:shadow-md ${
+                                                        ['assigned_to_rider','picked_up','out_for_delivery'].includes(order.status)
+                                                            ? 'border-orange-200 ring-1 ring-orange-200/60'
+                                                            : 'border-gray-100'
+                                                    }`}>
+                                                        {/* Active delivery highlight strip */}
+                                                        {['assigned_to_rider','picked_up','out_for_delivery'].includes(order.status) && (
+                                                            <div className="bg-gradient-to-r from-orange-500 to-orange-400 text-white text-[11px] font-black uppercase tracking-widest py-1.5 px-5 flex items-center gap-2">
+                                                                <span className="animate-pulse">●</span> Live — Your order is on the move
+                                                            </div>
+                                                        )}
+
+                                                        <div className="p-6">
+                                                            {/* Header row */}
+                                                            <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">
+                                                                <div>
+                                                                    <h4 className="text-xl font-black text-gray-900 mb-0.5">{order.restaurantName}</h4>
+                                                                    <div className="flex items-center gap-2 text-xs text-gray-400">
+                                                                        <Clock className="w-3.5 h-3.5" />
+                                                                        {new Date(order.date).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                                                                    </div>
                                                                 </div>
-                                                            ))}
+                                                                <div className="flex flex-col items-end gap-1 shrink-0">
+                                                                    <span className={`px-4 py-1.5 rounded-full text-[11px] font-black uppercase tracking-tighter shadow-sm ${statusBadgeColor}`}>
+                                                                        {statusLabel}
+                                                                    </span>
+                                                                    <span className="text-2xl font-black text-gray-900">₹{order.total_amount}</span>
+                                                                </div>
+                                                            </div>
+
+                                                            {/* Status subtitle */}
+                                                            <p className={`text-sm font-semibold mb-5 ${
+                                                                isTerminal ? 'text-red-500' :
+                                                                order.status === 'delivered' ? 'text-green-600' :
+                                                                ['assigned_to_rider','picked_up','out_for_delivery'].includes(order.status) ? 'text-orange-600' :
+                                                                'text-gray-500'
+                                                            }`}>
+                                                                {statusSubtitle[order.status] || 'Processing your order...'}
+                                                            </p>
+
+                                                            {/* ── LIVE TRACKING STEPPER ── */}
+                                                            {!isTerminal && (
+                                                                <div className="mb-5 overflow-x-auto pb-1">
+                                                                    <div className="flex items-center min-w-max">
+                                                                        {TRACK_STEPS.map((step, idx) => {
+                                                                            const done = idx <= currentIdx;
+                                                                            const active = idx === currentIdx;
+                                                                            return (
+                                                                                <div key={step.key} className="flex items-center">
+                                                                                    <div className="flex flex-col items-center">
+                                                                                        <div className={`w-8 h-8 rounded-full flex items-center justify-center text-xs border-2 transition-all ${
+                                                                                            active ? 'bg-orange-500 border-orange-500 text-white shadow-md scale-110' :
+                                                                                            done   ? 'bg-green-500 border-green-500 text-white' :
+                                                                                                     'bg-gray-100 border-gray-200 text-gray-400'
+                                                                                        }`}>
+                                                                                            {step.emoji}
+                                                                                        </div>
+                                                                                        <span className={`text-[9px] font-black mt-1 text-center leading-none ${
+                                                                                            active ? 'text-orange-600' : done ? 'text-green-600' : 'text-gray-400'
+                                                                                        }`}>{step.label}</span>
+                                                                                    </div>
+                                                                                    {idx < TRACK_STEPS.length - 1 && (
+                                                                                        <div className={`w-6 h-0.5 mx-1 rounded mt-[-10px] ${idx < currentIdx ? 'bg-green-400' : 'bg-gray-200'}`} />
+                                                                                    )}
+                                                                                </div>
+                                                                            );
+                                                                        })}
+                                                                    </div>
+                                                                </div>
+                                                            )}
+
+                                                            {/* Rider info pill */}
+                                                            {order.riderName && ['assigned_to_rider','picked_up','out_for_delivery'].includes(order.status) && (
+                                                                <div className="flex items-center gap-2 bg-orange-50 border border-orange-100 rounded-xl px-3 py-2 mb-4">
+                                                                    <span className="text-lg">🛵</span>
+                                                                    <div>
+                                                                        <p className="text-[10px] font-black text-orange-400 uppercase tracking-widest">Your Delivery Partner</p>
+                                                                        <p className="text-sm font-black text-gray-900">{order.riderName}</p>
+                                                                    </div>
+                                                                </div>
+                                                            )}
+
+                                                            {/* Order items */}
+                                                            <div className="space-y-2 pt-4 border-t border-gray-50">
+                                                                {order.items.map((item, idx) => (
+                                                                    <div key={idx} className="flex justify-between items-center text-sm">
+                                                                        <span className="text-gray-700 font-medium">
+                                                                            {item.quantity} × {item.name}
+                                                                        </span>
+                                                                        <span className="text-gray-500 font-semibold">₹{item.price * item.quantity}</span>
+                                                                    </div>
+                                                                ))}
+                                                            </div>
                                                         </div>
                                                     </div>
-                                                </div>
-                                            ))}
+                                                );
+                                            })}
                                         </div>
+
                                     )}
                                 </div>
                             </div>
@@ -1276,40 +1373,54 @@ export default function CustomerDashboard() {
                                             </div>
                                         ))}
                                     </div>
-                                    <div className="mt-auto">
-                                        {/* Nutrition Summary */}
-                                        <div className="bg-gray-50 rounded-xl p-4 mb-6">
-                                            <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Meal Nutrition Summary</h4>
-                                            <div className="space-y-2">
-                                                <div className="flex justify-between items-center text-sm">
-                                                    <span className="font-semibold text-gray-600">Total Calories</span>
-                                                    <span className="font-black text-gray-900">{cartTotals.calories.toFixed(0)} kcal</span>
-                                                </div>
-                                                <div className="flex justify-between items-center text-sm">
-                                                    <span className="font-semibold text-gray-600">Protein</span>
-                                                    <span className="font-black text-green-600">{cartTotals.protein.toFixed(1)}g</span>
-                                                </div>
-                                                <div className="flex justify-between items-center text-sm">
-                                                    <span className="font-semibold text-gray-600">Carbs</span>
-                                                    <span className="font-black text-blue-600">{cartTotals.carbs.toFixed(1)}g</span>
-                                                </div>
-                                                <div className="flex justify-between items-center text-sm">
-                                                    <span className="font-semibold text-gray-600">Fat</span>
-                                                    <span className="font-black text-orange-500">{cartTotals.fat.toFixed(1)}g</span>
+                                        <div className="mt-auto">
+                                            {/* Nutrition Summary */}
+                                            <div className="bg-gray-50 rounded-xl p-4 mb-4">
+                                                <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3">Meal Nutrition Summary</h4>
+                                                <div className="space-y-2">
+                                                    <div className="flex justify-between items-center text-sm">
+                                                        <span className="font-semibold text-gray-600">Total Calories</span>
+                                                        <span className="font-black text-gray-900">{cartTotals.calories.toFixed(0)} kcal</span>
+                                                    </div>
+                                                    <div className="flex justify-between items-center text-sm">
+                                                        <span className="font-semibold text-gray-600">Protein</span>
+                                                        <span className="font-black text-green-600">{cartTotals.protein.toFixed(1)}g</span>
+                                                    </div>
+                                                    <div className="flex justify-between items-center text-sm">
+                                                        <span className="font-semibold text-gray-600">Carbs</span>
+                                                        <span className="font-black text-blue-600">{cartTotals.carbs.toFixed(1)}g</span>
+                                                    </div>
+                                                    <div className="flex justify-between items-center text-sm">
+                                                        <span className="font-semibold text-gray-600">Fat</span>
+                                                        <span className="font-black text-orange-500">{cartTotals.fat.toFixed(1)}g</span>
+                                                    </div>
                                                 </div>
                                             </div>
-                                        </div>
 
-                                        <div className="flex justify-between items-end mb-6">
-                                            <div>
-                                                <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Amount to pay</p>
-                                                <p className="text-2xl font-black text-gray-900">₹{cartTotals.price}</p>
+                                            {/* Delivery Address Input */}
+                                            <div className="mb-4">
+                                                <label className="text-xs font-black text-gray-500 uppercase tracking-wider block mb-1.5">
+                                                    📍 Delivery Address <span className="text-red-500">*</span>
+                                                </label>
+                                                <textarea
+                                                    rows={2}
+                                                    placeholder="Enter your full delivery address..."
+                                                    value={deliveryAddress}
+                                                    onChange={(e) => setDeliveryAddress(e.target.value)}
+                                                    className="w-full border border-gray-200 rounded-xl px-3 py-2 text-sm font-medium text-gray-800 placeholder:text-gray-400 outline-none focus:ring-2 focus:ring-orange-400 focus:border-orange-400 resize-none transition-all"
+                                                />
                                             </div>
+
+                                            <div className="flex justify-between items-end mb-4">
+                                                <div>
+                                                    <p className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-0.5">Amount to pay</p>
+                                                    <p className="text-2xl font-black text-gray-900">₹{cartTotals.price}</p>
+                                                </div>
+                                            </div>
+                                            <button onClick={handlePlaceOrder} disabled={orderPlacing} className="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-4 rounded-xl transition-colors disabled:opacity-60">
+                                                {orderPlacing ? 'Processing...' : 'Place Order (COD)'}
+                                            </button>
                                         </div>
-                                        <button onClick={handlePlaceOrder} disabled={orderPlacing} className="w-full bg-orange-600 hover:bg-orange-700 text-white font-bold py-4 rounded-xl transition-colors">
-                                            {orderPlacing ? 'Processing...' : 'Place Order (COD)'}
-                                        </button>
-                                    </div>
                                 </div>
                             )}
                         </div>

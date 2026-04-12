@@ -23,12 +23,16 @@ router.get('/available-riders', authenticateToken, async (req, res) => {
 router.post('/place', authenticateToken, authorizeRole('customer'), async (req, res) => {
     try {
         const customer_id = req.user.id;
-        const { restaurant_id, items, total_amount } = req.body;
+        const { restaurant_id, items, total_amount, delivery_address } = req.body;
 
-        console.log('ORDER ATTEMPT:', { customer_id, restaurant_id, total_amount, items });
+        if (!delivery_address || !delivery_address.trim()) {
+            return res.status(400).json({ error: 'Delivery address is required.' });
+        }
+
+        console.log('ORDER ATTEMPT:', { customer_id, restaurant_id, total_amount, delivery_address, items });
         const { data: order, error: orderError } = await supabase
             .from('orders')
-            .insert([{ customer_id, restaurant_id, total_amount, payment_type: 'COD', status: 'placed' }])
+            .insert([{ customer_id, restaurant_id, total_amount, payment_type: 'COD', status: 'placed', delivery_address: delivery_address.trim() }])
             .select();
 
         if (orderError) {
@@ -216,6 +220,8 @@ router.put('/:id/assign', authenticateToken, authorizeRole('vendor'), async (req
 
         if (!riderId) return res.status(400).json({ error: 'Rider ID is required.' });
 
+        console.log(`[ASSIGN] Assigning order ${id} to rider ${riderId}`);
+
         const { data, error } = await supabase
             .from('orders')
             .update({ 
@@ -226,14 +232,31 @@ router.put('/:id/assign', authenticateToken, authorizeRole('vendor'), async (req
             .eq('id', id)
             .select();
 
-        if (error) throw error;
-        
-        console.log("Assigned Rider:", riderId);
-        console.log("Order Status:", "assigned_to_rider");
+        if (error) {
+            // Critical: Log the full Supabase error (catches ENUM constraint failures)
+            console.error('[ASSIGN] Supabase update error:', JSON.stringify(error));
+            return res.status(500).json({ 
+                error: `Failed to assign rider: ${error.message}`,
+                details: error.details || error.hint || 'Check backend logs for Supabase error details.'
+            });
+        }
 
-        res.status(200).json({ message: 'Rider assigned successfully!', new_status: 'assigned_to_rider' });
+        if (!data || data.length === 0) {
+            console.error('[ASSIGN] No rows updated — order ID may not exist:', id);
+            return res.status(404).json({ error: 'Order not found or could not be updated.' });
+        }
+
+        console.log("[ASSIGN] Success! Assigned Rider:", data[0].delivery_boy_id);
+        console.log("[ASSIGN] Order Status saved:", data[0].status);
+
+        res.status(200).json({ 
+            message: 'Rider assigned successfully!', 
+            new_status: data[0].status,
+            delivery_boy_id: data[0].delivery_boy_id
+        });
     } catch (err) {
-        res.status(500).json({ error: 'Failed to assign rider.' });
+        console.error('[ASSIGN] Unexpected error:', err.message);
+        res.status(500).json({ error: err.message || 'Failed to assign rider.' });
     }
 });
 
@@ -272,8 +295,9 @@ router.get('/user', authenticateToken, authorizeRole('customer'), async (req, re
         const { data, error } = await supabase
             .from('orders')
             .select(`
-                id, total_amount, status, payment_type, created_at,
+                id, total_amount, status, payment_type, created_at, delivery_boy_id,
                 restaurants(name),
+                users!delivery_boy_id(full_name),
                 order_items(quantity, price, food_items(name))
             `)
             .eq('customer_id', customer_id)
@@ -287,6 +311,7 @@ router.get('/user', authenticateToken, authorizeRole('customer'), async (req, re
             status: order.status,
             date: order.created_at,
             restaurantName: order.restaurants?.name || 'Unknown Restaurant',
+            riderName: order.users?.full_name || null,  // rider name once assigned
             items: order.order_items.map(item => ({
                 name: item.food_items?.name || 'Unknown Item',
                 quantity: item.quantity,
@@ -300,5 +325,6 @@ router.get('/user', authenticateToken, authorizeRole('customer'), async (req, re
         res.status(500).json({ error: 'Failed to fetch orders.' });
     }
 });
+
 
 module.exports = router;

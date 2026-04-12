@@ -7,33 +7,38 @@ const { authorizeRole } = require('../middleware/roleMiddleware');
 /**
  * Requirement 3: Fetch Delivery Orders
  * GET /api/delivery/orders
- * Returns only orders assigned to the logged-in rider
+ * Returns only orders assigned to the logged-in rider with status in
+ * ['assigned_to_rider', 'picked_up', 'out_for_delivery']
  */
 router.get('/orders', authenticateToken, authorizeRole('delivery'), async (req, res) => {
     try {
         const rider_id = req.user.id;
 
+        console.log("[DELIVERY] Logged Rider ID:", rider_id);
+
         const { data, error } = await supabase
             .from('orders')
             .select(`
-                id, total_amount, status, created_at, delivery_boy_id,
+                id, total_amount, status, created_at, delivery_boy_id, delivery_address,
                 users!customer_id(full_name, phone_number),
                 restaurants!restaurant_id(name, address),
                 order_items(id, quantity, price, food_items(name))
             `)
             .eq('delivery_boy_id', rider_id)
-            .in('status', ['assigned_to_rider', 'picked_up', 'out_for_delivery']);
-
-        console.log("Logged Rider ID:", rider_id);
-        console.log("Orders Found Count:", data?.length || 0);
+            .in('status', ['assigned_to_rider', 'picked_up', 'out_for_delivery', 'delivered', 'undelivered'])
+            .order('created_at', { ascending: false });
 
         if (error) {
-            console.error('Supabase Error:', error);
-            throw error;
+            console.error('[DELIVERY] Supabase fetch error:', JSON.stringify(error));
+            return res.status(500).json({ 
+                error: `Failed to fetch orders: ${error.message}`,
+                details: error.details || error.hint || 'Check enum values in order_status'
+            });
         }
 
-        const formattedOrders = data.map(order => {
-            // Safe mapping for food name
+        console.log("[DELIVERY] Orders Found:", data?.length || 0);
+
+        const formattedOrders = (data || []).map(order => {
             const getFoodName = (fi) => {
                 if (!fi) return 'Item';
                 if (Array.isArray(fi)) return fi[0]?.name || 'Item';
@@ -42,9 +47,13 @@ router.get('/orders', authenticateToken, authorizeRole('delivery'), async (req, 
 
             return {
                 id: order.id,
-                orderId: String(order.id).toUpperCase().slice(-8), 
+                orderId: String(order.id).toUpperCase().slice(-8),
                 customerName: order.users?.full_name || 'Customer',
-                address: order.users?.address || order.restaurants?.address || 'Hyderabad',
+                customerPhone: order.users?.phone_number || '',
+                // Use the customer's delivery address (entered at checkout)
+                address: order.delivery_address || order.restaurants?.address || 'Address not provided',
+                restaurantName: order.restaurants?.name || 'Restaurant',
+                restaurantAddress: order.restaurants?.address || '',
                 status: order.status,
                 totalAmount: order.total_amount,
                 items: (order.order_items || []).map(item => ({
@@ -56,7 +65,7 @@ router.get('/orders', authenticateToken, authorizeRole('delivery'), async (req, 
 
         res.status(200).json(formattedOrders);
     } catch (err) {
-        console.error('Fetch Delivery Orders Error:', err.message);
+        console.error('[DELIVERY] Fetch Delivery Orders Error:', err.message);
         res.status(500).json({ error: 'Failed to fetch delivery orders.' });
     }
 });
