@@ -9,6 +9,7 @@ import VendorDashboard from './pages/VendorDashboard';
 import DeliveryDashboard from './pages/DeliveryDashboard';
 import MealPlanner from './pages/MealPlanner';
 import DishDetails from './pages/DishDetails';
+import NutritionTracker from './pages/NutritionTracker';
 import { NotificationProvider } from './context/NotificationContext';
 import { Toaster } from 'react-hot-toast';
 
@@ -34,7 +35,7 @@ const AppContent = () => {
     const navigate = useNavigate();
 
     // Hide the global navbar on Customer routes because CustomerDashboard has its own navbar
-    const hideGlobalNav = ['/', '/home', '/restaurants', '/menu', '/search', '/dish', '/cart', '/checkout', '/orders', '/profile'].includes(location.pathname) || location.pathname.startsWith('/customer') || location.pathname.startsWith('/dish');
+    const hideGlobalNav = ['/', '/home', '/restaurants', '/menu', '/search', '/dish', '/cart', '/checkout', '/orders', '/profile', '/nutrition-tracker'].includes(location.pathname) || location.pathname.startsWith('/customer') || location.pathname.startsWith('/dish');
 
     return (
         <>
@@ -81,6 +82,10 @@ const AppContent = () => {
                 <Route
                     path="/customer/meal-planner"
                     element={<ProtectedRoute allowedRoles={['customer']}><MealPlanner /></ProtectedRoute>}
+                />
+                <Route
+                    path="/nutrition-tracker"
+                    element={<ProtectedRoute allowedRoles={['customer']}><NutritionTracker /></ProtectedRoute>}
                 />
 
                 <Route

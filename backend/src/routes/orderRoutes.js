@@ -62,6 +62,56 @@ router.post('/place', authenticateToken, authorizeRole('customer'), async (req, 
     }
 });
 
+// ── Customer: Get ALL my orders WITH nutrients (for Nutrition Tracker) ──────────
+router.get('/my', authenticateToken, authorizeRole('customer'), async (req, res) => {
+    try {
+        const customer_id = req.user.id;
+        const { data, error } = await supabase
+            .from('orders')
+            .select(`
+                id, total_amount, status, created_at,
+                restaurants!restaurant_id(name),
+                order_items(
+                    id, quantity, price,
+                    food_items(id, name, nutrients)
+                )
+            `)
+            .eq('customer_id', customer_id)
+            .order('created_at', { ascending: false });
+
+        if (error) throw error;
+
+        const formatted = (data || []).map(order => ({
+            id: order.id,
+            status: order.status,
+            date: order.created_at,
+            restaurantName: order.restaurants?.name || 'Restaurant',
+            total_amount: order.total_amount,
+            items: (order.order_items || []).map(item => {
+                // nutrients is a JSONB column e.g. { calories: 800, protein: 45, carbs: 75, fat: 35 }
+                const n = item.food_items?.nutrients || {};
+                const qty = item.quantity || 1;
+                return {
+                    name: item.food_items?.name || 'Item',
+                    quantity: qty,
+                    price: item.price,
+                    nutrients: {
+                        calories: (n.calories || 0) * qty,
+                        protein:  (n.protein  || 0) * qty,
+                        carbs:    (n.carbs    || 0) * qty,
+                        fat:      (n.fat      || 0) * qty,
+                    }
+                };
+            })
+        }));
+
+        res.status(200).json(formatted);
+    } catch (err) {
+        console.error('[ORDERS/MY]', err.message);
+        res.status(500).json({ error: 'Failed to fetch your orders.' });
+    }
+});
+
 // ── Delivery: Update Order Status  ────────────────────────────────────────────
 router.patch('/:id/status', authenticateToken, authorizeRole('delivery'), async (req, res) => {
     try {

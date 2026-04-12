@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { useAuth } from '../context/AuthContext';
 import { supabase, VITE_API_BASE_URL, getAuthToken } from '../services/api';
-import { Search, ShoppingCart, Star, Plus, Minus, ChevronRight, Menu, ChefHat, Activity, Flame, TrendingUp, Target, Edit, Sparkles, Filter, X } from 'lucide-react';
+import { Search, ShoppingCart, Star, Plus, Minus, ChevronRight, Menu, ChefHat, Activity, Flame, TrendingUp, Target, Edit, Sparkles, Filter, X, BarChart2 } from 'lucide-react';
 import toast, { Toaster } from 'react-hot-toast';
 import { useNavigate, useLocation, useParams } from 'react-router-dom';
 import Draggable from 'react-draggable';
@@ -242,7 +242,6 @@ export default function CustomerDashboard() {
         // Logic handled by useEffect on restaurantId
     };
 
-    const [isNavSearchFocused, setIsNavSearchFocused] = useState(false);
     const [isHeroSearchFocused, setIsHeroSearchFocused] = useState(false);
     const [selectedDishDetail, setSelectedDishDetail] = useState(null);
 
@@ -430,103 +429,7 @@ export default function CustomerDashboard() {
                     </div>
                 </div>
 
-                <div className="flex items-center gap-6">
-                    <div className="hidden md:flex items-center bg-gray-100 rounded-lg px-3 py-2 w-64 focus-within:ring-2 focus-within:ring-orange-500/20 transition-all relative">
-                        <Search className="w-4 h-4 text-gray-400" />
-                        <input
-                            type="text"
-                            placeholder="Search restaurants or food items"
-                            className="bg-transparent border-none outline-none text-sm ml-2 w-full placeholder:text-gray-400"
-                            value={searchTerm}
-                            onChange={(e) => setSearchTerm(e.target.value)}
-                            onFocus={() => setIsNavSearchFocused(true)}
-                            onBlur={() => setTimeout(() => setIsNavSearchFocused(false), 200)}
-                        />
-                        {isNavSearchFocused && (searchTerm.length >= 2 || recentSearches.length > 0) && (
-                            <div className="absolute top-full right-0 w-[360px] md:w-96 mt-2 bg-white rounded-lg shadow-2xl border border-gray-100 overflow-hidden text-left z-[100] max-h-[70vh] flex flex-col">
-                                {searchTerm.length < 2 ? (
-                                    recentSearches.length > 0 && (
-                                        <div className="p-3">
-                                            <h4 className="text-xs font-bold text-gray-400 uppercase mb-2 px-1">Recent Searches</h4>
-                                            {recentSearches.map((s, idx) => (
-                                                <div key={idx} onClick={() => setSearchTerm(s)} className="flex items-center gap-2 p-2 hover:bg-gray-50 rounded cursor-pointer text-sm text-gray-700">
-                                                    <Search className="w-3.5 h-3.5 text-gray-400" /> {s}
-                                                </div>
-                                            ))}
-                                        </div>
-                                    )
-                                ) : (
-                                    searchSuggestions.dishes.length === 0 && searchSuggestions.restaurants.length === 0 ? (
-                                        <div className="p-8 text-center">
-                                            <Search className="w-8 h-8 text-gray-200 mx-auto mb-3" />
-                                            <p className="text-gray-500 font-semibold text-sm">No results found for "{searchTerm}"</p>
-                                            <p className="text-xs text-gray-400 mt-1">Try popular: Biryani, Dosa, Chicken</p>
-                                        </div>
-                                    ) : (
-                                        <div className="overflow-y-auto">
-                                            {/* DISHES FIRST */}
-                                            {searchSuggestions.dishes.length > 0 && (
-                                                <div className="p-2">
-                                                    <div className="flex items-center justify-between px-2 mb-1 mt-1">
-                                                        <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Dishes</h4>
-                                                        <span className="text-[10px] bg-orange-100 text-orange-600 px-1.5 py-0.5 rounded font-bold">{searchSuggestions.dishes.length}</span>
-                                                    </div>
-                                                    {searchSuggestions.dishes.map(d => (
-                                                        <div key={d.id} onClick={() => { 
-                                                            const rid = d.restaurant_id || d.restaurantId;
-                                                            console.log("Nav Dish Search - Restaurant ID:", rid, "Item ID:", d.id);
-                                                            addRecentSearch(searchTerm); 
-                                                            navigate(`/restaurant/${rid}?highlightItem=${d.id}`); 
-                                                            setSearchTerm(''); 
-                                                            setIsNavSearchFocused(false); 
-                                                        }} className="flex items-center gap-3 p-2 hover:bg-orange-50 rounded-lg cursor-pointer transition-colors group">
-                                                            <div className="w-12 h-12 shrink-0 rounded-md overflow-hidden relative">
-                                                                <img src={d.image_url} alt="" className="w-full h-full object-cover group-hover:scale-110 transition-transform" />
-                                                            </div>
-                                                            <div className="flex-1 overflow-hidden">
-                                                                <p className="text-sm font-bold text-gray-900 truncate">{d.name}</p>
-                                                                <div className="flex items-center gap-2 text-[10px]">
-                                                                    <span className="text-gray-500 truncate">{d.restaurantName}</span>
-                                                                    {d.nutrients && <span className="bg-green-50 text-green-600 px-1 py-0.5 rounded font-semibold">{d.nutrients.protein}g protein</span>}
-                                                                </div>
-                                                            </div>
-                                                            <span className="text-sm font-black text-orange-600">₹{d.price}</span>
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            )}
-
-                                            {searchSuggestions.dishes.length > 0 && searchSuggestions.restaurants.length > 0 && <div className="h-1.5 bg-gray-50/80 w-full" />}
-
-                                            {/* RESTAURANTS AFTER */}
-                                            {searchSuggestions.restaurants.length > 0 && (
-                                                <div className="p-2">
-                                                    <div className="flex items-center justify-between px-2 mb-2 mt-1">
-                                                        <h4 className="text-[10px] font-black text-gray-400 uppercase tracking-wider">Restaurants</h4>
-                                                    </div>
-                                                    {searchSuggestions.restaurants.map(r => (
-                                                        <div key={r.id} onClick={() => { 
-                                                            console.log("Nav Restaurant Search - ID:", r.id);
-                                                            addRecentSearch(searchTerm); 
-                                                            handleRestaurantSelect(r); 
-                                                            setSearchTerm(''); 
-                                                            setIsNavSearchFocused(false); 
-                                                        }} className="flex items-center gap-3 p-2 hover:bg-gray-50 rounded-lg cursor-pointer transition-colors">
-                                                            <img src={r.restaurant_img_url} alt="" className="w-10 h-10 rounded-full object-cover border border-gray-100" />
-                                                            <div className="flex-1 overflow-hidden">
-                                                                <p className="text-sm font-bold text-gray-900 truncate">{r.name} — {r.address || 'Hyderabad'}</p>
-                                                                <p className="text-[10px] text-gray-500 truncate">{r.cuisine_type} • ⭐ {r.rating || '4.5'} rated</p>
-                                                            </div>
-                                                        </div>
-                                                    ))}
-                                                </div>
-                                            )}
-                                        </div>
-                                    )
-                                )}
-                            </div>
-                        )}
-                    </div>
+                <div className="flex items-center gap-4">
 
                     <div className="flex items-center gap-2 cursor-pointer group relative" onClick={() => { if (cart.length > 0) setIsCartOpen(true); else toast('Your cart is empty', { icon: '🛒' }); }}>
                         <ShoppingCart className="w-5 h-5 text-gray-700 hover:text-orange-500 transition-colors" />
@@ -545,6 +448,9 @@ export default function CustomerDashboard() {
                                 <div className="p-2">
                                     <button onClick={() => navigate('/orders')} className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-orange-50 rounded-md font-medium flex items-center gap-2">
                                         <History className="w-4 h-4" /> My Orders
+                                    </button>
+                                    <button onClick={() => navigate('/nutrition-tracker')} className="w-full text-left px-3 py-2 text-sm text-gray-700 hover:bg-orange-50 rounded-md font-medium flex items-center gap-2">
+                                        <BarChart2 className="w-4 h-4" /> Nutrition Tracker
                                     </button>
                                     <button onClick={signOut} className="w-full text-left px-3 py-2 text-sm text-red-600 hover:bg-red-50 rounded-md font-medium flex items-center gap-2">
                                         <X className="w-4 h-4" /> Log out
@@ -685,6 +591,11 @@ export default function CustomerDashboard() {
                                 onClick={() => navigate('/customer/meal-planner')}
                                 className="flex-1 bg-transparent border border-white/80 text-white font-bold text-[13px] md:text-sm py-[14px] px-6 rounded-[6px] hover:bg-white/10 transition-colors flex items-center justify-center gap-3 uppercase tracking-wide">
                                 <span className="opacity-90">📅</span> Plan Your Meals
+                            </button>
+                            <button
+                                onClick={() => navigate('/nutrition-tracker')}
+                                className="flex-1 bg-white/15 border border-white/60 text-white font-bold text-[13px] md:text-sm py-[14px] px-6 rounded-[6px] hover:bg-white/25 transition-colors flex items-center justify-center gap-3 uppercase tracking-wide backdrop-blur-sm">
+                                <span className="opacity-90">📊</span> Nutrition Tracker
                             </button>
                         </div>
                     </div>
